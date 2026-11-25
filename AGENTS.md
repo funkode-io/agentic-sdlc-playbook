@@ -31,6 +31,12 @@ Only three content types are published: a Concept in `basics/`, a Rule in `rules
 
 To mark a single claim Untried, make the page MDX and put `<Untried source="…" url="…" />` right after the claim; the Rule template shows how. The build fails on a page that breaks the model, naming the page and the field: the schema is in `src/content.config.ts`, and the checks that need a page's folder are in `src/route-middleware.ts`.
 
+## Capturing content and skills
+
+- Add or change a Concept, a Rule or a Journey step with the [capture](.agents/skills/capture/SKILL.md) skill; it ends in a pull request.
+- A skill lives in `.agents/skills/<name>/`, with a relative symlink from `.claude/skills/<name>` to `../../.agents/skills/<name>`. On Windows, git needs `core.symlinks` enabled.
+- Write a skill as ordered steps, each ending on a "Done when" the agent can check. State what to do, and point to this file, a template or the code rather than restating it.
+
 ## Vocabulary and decisions
 
 - Use the terms in [GLOSSARY.md](GLOSSARY.md) and avoid the words it lists under _Avoid_.
