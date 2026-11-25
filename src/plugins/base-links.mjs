@@ -9,7 +9,7 @@ const linkComponents = new Set(['LinkCard', 'LinkButton']);
 
 /** @param {string} base */
 export function baseLinks(base) {
-	const prefix = base.endsWith('/') ? base : `${base}/`;
+	const prefix = `/${base.replace(/^\/+|\/+$/g, '')}/`.replace(/^\/\/$/, '/');
 	/** @param {unknown} url */
 	const withBase = (url) =>
 		typeof url === 'string' && url.startsWith('/') && !url.startsWith('//')

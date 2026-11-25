@@ -10,7 +10,7 @@ A Journey is a step-by-step path from one starting point to a project fully set 
 
 - a new project;
 - an existing project without context;
-- an existing project that already has context.
+- an existing project with context.
 
 One more Journey covers bringing a team on board.
 

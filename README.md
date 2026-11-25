@@ -45,7 +45,7 @@ make check    # install, build the site into dist/ and run every check
 3. Run `make check` and make sure it passes.
 4. Open a pull request. Every pull request builds the site and runs the checks; a change is merged only after review.
 
-Merges to `main` deploy the site to GitHub Pages wherever the repository has Pages enabled.
+Merges to `main` deploy the site to GitHub Pages wherever the repository's Pages settings deploy from GitHub Actions; elsewhere the site is built and checked but not deployed.
 
 ## Licence
 
