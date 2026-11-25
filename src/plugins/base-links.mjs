@@ -34,6 +34,7 @@ export function baseLinks(base) {
 	return {
 		name: 'base-links',
 		link,
+		image: link,
 		// Reference-style links keep their address on the definition.
 		definition: link,
 		mdxJsxFlowElement: jsx,

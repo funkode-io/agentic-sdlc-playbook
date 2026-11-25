@@ -10,6 +10,6 @@ A Rule is one piece of advice a developer must consider to work effectively with
 
 Every Rule belongs to one pillar:
 
-- [Context](/rules/context/): what is in the agent's window.
-- [Workflows](/rules/workflows/): the order in which work happens.
-- [Tools](/rules/tools/): what is installed, configured or run.
+- [Context](/rules/context/): what the agent's window holds.
+- [Workflows](/rules/workflows/): the order work happens in.
+- [Tools](/rules/tools/): anything installed, configured or run.
