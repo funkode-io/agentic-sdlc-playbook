@@ -16,19 +16,27 @@ export function baseLinks(base) {
 			? prefix + url.slice(1)
 			: undefined;
 
+	/** @type {(node: any, ctx: any) => void} */
+	const link = (node, ctx) => {
+		const url = withBase(node.url);
+		if (url) ctx.setField(node, 'url', url);
+	};
+	/** @type {(node: any, ctx: any) => void} */
+	const jsx = (node, ctx) => {
+		if (node.name !== 'a' && !linkComponents.has(node.name)) return;
+		const href = node.attributes.find((/** @type {any} */ a) => a.name === 'href');
+		// `href={'/rules/'}` holds the address as a quoted string inside an expression.
+		const quoted = /^(['"`])([^'"`$\\]*)\1$/.exec(href?.value?.value ?? '')?.[2];
+		const url = withBase(quoted ?? href?.value);
+		if (url) ctx.setAttribute(node, 'href', url);
+	};
+
 	return {
 		name: 'base-links',
-		/** @type {(node: any, ctx: any) => void} */
-		link(node, ctx) {
-			const url = withBase(node.url);
-			if (url) ctx.setField(node, 'url', url);
-		},
-		/** @type {(node: any, ctx: any) => void} */
-		mdxJsxFlowElement(node, ctx) {
-			if (!linkComponents.has(node.name)) return;
-			const href = node.attributes.find((/** @type {any} */ a) => a.name === 'href');
-			const url = withBase(href?.value);
-			if (url) ctx.setAttribute(node, 'href', url);
-		},
+		link,
+		// Reference-style links keep their address on the definition.
+		definition: link,
+		mdxJsxFlowElement: jsx,
+		mdxJsxTextElement: jsx,
 	};
 }

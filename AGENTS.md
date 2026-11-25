@@ -1,6 +1,6 @@
 # Agentic SDLC Playbook
 
-This repository is the Playbook: a site of advice for developers working with coding agents, built with Astro Starlight. Pages live in `src/content/docs/`, one folder per section (`start-here`, `basics`, `journeys`, `rules/context`, `rules/workflows`, `rules/tools`). [README.md](README.md) explains the layout.
+This repository is the Playbook: a site of advice for developers working with coding agents, built with Astro Starlight. Pages live in `src/content/docs/`, one folder per section (`start-here`, `basics`, `journeys`, `rules`); inside `rules`, one folder per pillar (`rules/context`, `rules/workflows`, `rules/tools`). [README.md](README.md) explains the layout.
 
 ## Principles
 
@@ -22,7 +22,8 @@ Never invent a Concept, a Rule or a Journey step to fill space.
 
 ## Build and check
 
-`make check` builds the site and runs every check, the same target CI runs. `make dev` serves it.
+`make check` builds the site under a base path and runs every check, the same target CI runs. `make dev` serves it.
 
 - Link to pages with root-relative addresses (`/rules/context/`), never with the base path; the build adds it.
+- Link with Markdown links, or `LinkCard`/`LinkButton` with a plain string `href`: the link check sees only those. Raw HTML and frontmatter links get no base path and fail the check.
 - Add a page by adding a file to its section folder; do not edit the sidebar in `astro.config.mjs`.
