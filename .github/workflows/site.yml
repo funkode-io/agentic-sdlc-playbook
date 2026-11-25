@@ -53,10 +53,8 @@ jobs:
         with:
           node-version-file: package.json
 
-      - run: pnpm install --frozen-lockfile
-
       - name: Build and check
-        run: pnpm build
+        run: make check
         env:
           SITE: ${{ steps.configure.outputs.origin }}
           BASE_PATH: ${{ steps.configure.outputs.base_path }}

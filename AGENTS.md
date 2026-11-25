@@ -22,13 +22,7 @@ Never invent a Concept, a Rule or a Journey step to fill space.
 
 ## Build and check
 
-```sh
-pnpm install --frozen-lockfile
-pnpm build
-```
+`make check` builds the site and runs every check, the same target CI runs. `make dev` serves it.
 
-`pnpm build` builds the site and runs every check; it fails on a broken internal link. Run it before opening a pull request; CI runs the same command (`.github/workflows/site.yml`).
-
-- Link to pages with root-relative addresses (`/rules/context/`), never with the base path.
+- Link to pages with root-relative addresses (`/rules/context/`), never with the base path; the build adds it.
 - Add a page by adding a file to its section folder; do not edit the sidebar in `astro.config.mjs`.
-- Dependencies are pinned to exact versions; keep them that way.
