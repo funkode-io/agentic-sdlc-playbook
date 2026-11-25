@@ -41,7 +41,7 @@ The short page that opens a section of the site and says what the section holds;
 _Avoid_: Overview page, landing page, index page
 
 **Starting point**:
-The state of the reader's project when they begin a journey: new, existing without context, or existing with context.
+The state of the reader's project when they begin a journey: new, existing without context, or existing with context. The team Journey starts from a project one developer has already set up.
 _Avoid_: Scenario, maturity level
 
 **Self-assessment**:

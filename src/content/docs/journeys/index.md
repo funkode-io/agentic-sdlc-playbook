@@ -11,7 +11,7 @@ A Journey is a step-by-step path from one starting point to a project fully set 
 
 - [a new project](/journeys/new-project/);
 - [an existing project without context](/journeys/existing-project/);
-- [an existing project that already has context](/journeys/project-with-context/).
+- [an existing project with context](/journeys/project-with-context/).
 
 One more Journey covers [bringing a team on board](/journeys/team/).
 

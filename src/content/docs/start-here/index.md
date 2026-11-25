@@ -9,9 +9,9 @@ sidebar:
 
 The Playbook is for developers who want to work with coding agents, and for the agents working with them. It holds three kinds of page:
 
-- [Basics](/basics/) explain the ideas to understand before you start, one idea per page.
-- [Journeys](/journeys/) take you step by step from where your project is today to a project set up for agentic coding.
-- [Rules](/rules/) carry the advice, one piece per page, grouped by pillar: Context, Workflows and Tools.
+- [Basics](/basics/): one idea per page.
+- [Journeys](/journeys/): a path for your project.
+- [Rules](/rules/): the advice, grouped by pillar.
 
 Only Rules give advice. Journeys put Rules in order; Basics explain the ideas behind them.
 
