@@ -1,0 +1,15 @@
+---
+// The Untried mark with its source. The page title shows it when a whole page is
+// Untried; an MDX page places it right after the single claim it applies to:
+//   The claim. <Untried source="Where it comes from" url="https://…" />
+import { Badge } from '@astrojs/starlight/components';
+
+interface Props {
+	source: string;
+	url?: string | undefined;
+}
+
+const { source, url } = Astro.props;
+---
+
+<Badge text="Untried" variant="caution" />{' '}<small>Source: {url ? <a href={url}>{source}</a> : source}</small>

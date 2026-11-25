@@ -1,6 +1,7 @@
 ---
 title: Basics
-description: The ideas a developer must understand before working with agents.
+applyWhen: When you are new to agents and want the ideas to understand before you start.
+lastReviewed: 2026-11-25
 sidebar:
   label: Overview
   order: 0

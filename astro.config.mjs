@@ -44,6 +44,14 @@ export default defineConfig({
 					],
 				},
 			],
+			// The content model: last-reviewed date, Untried mark, starting point and
+			// related Rules shown on the page; checks the schema cannot express.
+			components: {
+				LastUpdated: './src/components/LastUpdated.astro',
+				MarkdownContent: './src/components/MarkdownContent.astro',
+				PageTitle: './src/components/PageTitle.astro',
+			},
+			routeMiddleware: './src/route-middleware.ts',
 			plugins: [starlightLinksValidator()],
 		}),
 	],

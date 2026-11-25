@@ -1,0 +1,166 @@
+// Checks the content model on the built site: what a reader receives, and whether
+// the build refuses a page. The site is built as it deploys, and again from copies
+// of `src/` with fixture pages added to their content, in `.test-builds/`, so
+// fixtures never reach `src/content/docs/` or the deployed site.
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const repo = fileURLToPath(new URL('..', import.meta.url));
+const fixtures = join(repo, 'tests/fixtures');
+const docs = 'src/content/docs';
+// Inside the project, so that Astro resolves the copies like the real `src/`.
+const scratch = join(repo, '.test-builds');
+rmSync(scratch, { recursive: true, force: true });
+after(() => rmSync(scratch, { recursive: true, force: true }));
+
+/** Every file under `dir`, as paths relative to it. */
+const files = (dir) => readdirSync(dir, { recursive: true, withFileTypes: true })
+	.filter((entry) => entry.isFile())
+	.map((entry) => relative(dir, join(entry.parentPath, entry.name)));
+
+/**
+ * Builds the site as it deploys, or, given pages, a copy of `src/` with those pages
+ * added to its content folder.
+ * @param {string} name
+ * @param {Record<string, string>} [pages] content-relative path → source file
+ * @param {Record<string, string>} [env]
+ */
+function build(name, pages, env = {}) {
+	const dir = join(scratch, name);
+	let args = ['--outDir', join(dir, 'dist')];
+	if (pages) {
+		cpSync(join(repo, 'src'), join(dir, 'src'), { recursive: true });
+		for (const [path, source] of Object.entries(pages)) cpSync(source, join(dir, docs, path));
+		args = ['--config', 'tests/astro.config.mjs'];
+	}
+	const astro = join(repo, 'node_modules/astro/bin/astro.mjs');
+	const result = spawnSync(process.execPath, [astro, 'build', ...args], {
+		cwd: repo,
+		encoding: 'utf8',
+		env: { ...process.env, ...env, TEST_BUILD: dir, FORCE_COLOR: '0', NO_COLOR: '1' },
+	});
+	return { ok: result.status === 0, output: result.stdout + result.stderr, out: join(dir, 'dist') };
+}
+
+/** A built page as a reader receives it: its HTML and its visible text. */
+function page(out, route) {
+	const file = join(out, route, 'index.html');
+	assert.ok(existsSync(file), `${route} is not in the built site`);
+	const html = readFileSync(file, 'utf8');
+	const text = html
+		.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
+		.replace(/<[^>]+>/g, ' ')
+		.replace(/&#39;/g, "'")
+		.replace(/\s+/g, ' ');
+	return { html, text };
+}
+
+/** The route of every page in a built site, except the 404 page. */
+const routes = (out) => files(out)
+	.filter((file) => file.endsWith('index.html'))
+	.map((file) => `/${file.replace(/index\.html$/, '')}`);
+
+describe('the published site', () => {
+	let site;
+	before(() => {
+		site = build('published');
+		assert.ok(site.ok, site.output);
+	});
+
+	it('holds exactly the pages in the content folder, so no fixture or template', () => {
+		const content = files(join(repo, docs)).map((file) => {
+			const name = file.replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
+			return name ? `/${name}/` : '/';
+		});
+		assert.deepEqual(routes(site.out).sort(), content.sort());
+	});
+
+	it('shows the last-reviewed date on every page', () => {
+		for (const route of routes(site.out))
+			assert.match(page(site.out, route).text, /Last reviewed: \w{3} \d{1,2}, \d{4}/, route);
+	});
+
+	it('has the four Journeys, each stating its starting point', () => {
+		for (const journey of ['new-project', 'existing-project', 'project-with-context', 'team'])
+			assert.match(page(site.out, `journeys/${journey}`).text, /Starting point \S/, journey);
+	});
+
+	it('shows the team Journey as Untried, with its source', () => {
+		assert.match(page(site.out, 'journeys/team').text, /Untried Source: Not yet walked with real teams\./);
+	});
+});
+
+describe('fixture pages that follow the content model', () => {
+	const base = '/playbook';
+	let site;
+	before(() => {
+		const valid = join(fixtures, 'valid');
+		site = build('valid', {
+			...Object.fromEntries(files(valid).map((file) => [file, join(valid, file)])),
+			// The templates must be valid pages themselves.
+			'basics/template-concept.md': join(repo, 'templates/concept.md'),
+			'rules/context/template-rule.md': join(repo, 'templates/rule.md'),
+			'journeys/template-journey.md': join(repo, 'templates/journey.md'),
+		}, { BASE_PATH: base });
+		assert.ok(site.ok, site.output);
+	});
+
+	it('builds a Concept, a Rule and a Journey from the templates', () => {
+		for (const route of ['basics/template-concept', 'rules/context/template-rule', 'journeys/template-journey'])
+			assert.match(page(site.out, route).text, /Last reviewed: Nov 25, 2026/, route);
+	});
+
+	it('shows a Journey its starting point', () => {
+		assert.match(page(site.out, 'journeys/template-journey').text, /Starting point The state of the project when the reader begins this Journey\./);
+	});
+
+	it('shows a page that is Untried as a whole with a badge and its source', () => {
+		const { html, text } = page(site.out, 'rules/workflows/fixture-untried-rule');
+		assert.match(text, /Untried Source: Fixture page source/);
+		assert.match(html, /href="https:\/\/example\.com\/page-source"/);
+	});
+
+	it('marks a single claim Untried with its source', () => {
+		const { html, text } = page(site.out, 'rules/context/fixture-rule');
+		assert.match(text, /An inline claim\. Untried Source: Fixture inline source/);
+		assert.match(html, /href="https:\/\/example\.com\/inline-source"/);
+		assert.doesNotMatch(text, /Fixture rule Untried/, 'the page as a whole is not Untried');
+	});
+
+	it('links a Rule to its related Rules', () => {
+		const { html, text } = page(site.out, 'rules/context/fixture-rule');
+		assert.match(text, /Related Rules Fixture untried rule When a check needs a Rule that is Untried as a whole\./);
+		assert.match(html, new RegExp(`href="${base}/rules/workflows/fixture-untried-rule/"`));
+	});
+});
+
+describe('the build refuses a page that breaks the content model', () => {
+	/** Fixture case → the field its failure must name. */
+	const cases = {
+		'missing-apply-when': 'applyWhen',
+		'missing-last-reviewed': 'lastReviewed',
+		'rule-without-pillar': 'pillar',
+		'rule-with-unknown-pillar': 'pillar',
+		'rule-outside-its-pillar-folder': 'pillar',
+		'journey-without-starting-point': 'startingPoint',
+		'concept-with-a-pillar': 'pillar',
+		'page-without-type': 'type',
+		'related-to-a-journey': 'related',
+		'related-to-a-missing-page': 'related',
+	};
+	for (const [name, field] of Object.entries(cases)) {
+		it(`${name}: names the page and ${field}`, () => {
+			const dir = join(fixtures, 'invalid', name);
+			const [file] = files(dir);
+			const { ok, output } = build(name, { [file]: join(dir, file) });
+			assert.equal(ok, false, `the build passed:\n${output}`);
+			assert.ok(output.includes(file), `the failure does not name ${file}:\n${output}`);
+			assert.ok(output.includes(`${field}: `), `the failure does not name ${field}:\n${output}`);
+		});
+	}
+});

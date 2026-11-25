@@ -36,6 +36,10 @@ _Avoid_: Tip, best practice, guideline, lesson
 A step-by-step path from one starting point to a project fully set up for agentic coding.
 _Avoid_: Tutorial, course, guide, path
 
+**Section intro**:
+The short page that opens a section of the site and says what the section holds; it is navigation, not content, and is never a Concept, a Rule or a Journey.
+_Avoid_: Overview page, landing page, index page
+
 **Starting point**:
 The state of the reader's project when they begin a journey: new, existing without context, or existing with context.
 _Avoid_: Scenario, maturity level

@@ -1,0 +1,32 @@
+// Checks the content model needs a page's place in the tree for, which the schema
+// in `content.config.ts` cannot see. A failed check fails the build, naming the
+// page and the field.
+import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
+import { getEntry } from 'astro:content';
+
+export const onRequest = defineRouteMiddleware(async ({ locals }) => {
+	const { entry } = locals.starlightRoute;
+	// The 404 page is Starlight's, not content.
+	if (entry.id === '404') return;
+	const path = entry.filePath.replace(/^.*?src\/content\/docs\//, '');
+	const { type, pillar, related } = entry.data;
+	const fail = (field: string, message: string) => {
+		throw new Error(`${entry.filePath}: ${field}: ${message}`);
+	};
+
+	// Section intros are the folder `index` pages; every other page is a Concept,
+	// a Rule or a Journey, in the folder of its type (a Rule in its pillar's folder).
+	const isIntro = /(^|\/)index\.mdx?$/.test(path);
+	if (isIntro && type) fail('type', 'A section intro has no content type.');
+	if (!isIntro && !type) fail('type', 'Required: concept, rule or journey.');
+	const folder = { concept: 'basics', journey: 'journeys', rule: `rules/${pillar}` };
+	if (type && !path.startsWith(`${folder[type]}/`)) {
+		const field = type === 'rule' ? 'pillar' : 'type';
+		fail(field, `A page with this ${field} lives in ${folder[type]}/.`);
+	}
+
+	for (const { id } of related ?? []) {
+		const rule = await getEntry('docs', id);
+		if (rule?.data.type !== 'rule') fail('related', `"${id}" is not a Rule.`);
+	}
+});

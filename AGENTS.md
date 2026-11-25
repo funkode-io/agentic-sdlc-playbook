@@ -15,6 +15,22 @@ Hold every change to content against these six:
 
 Never invent a Concept, a Rule or a Journey step to fill space.
 
+## Content model
+
+Only three content types are published: a Concept in `basics/`, a Rule in `rules/<pillar>/` and a Journey in `journeys/`. Start every page from its template, [templates/concept.md](templates/concept.md), [templates/rule.md](templates/rule.md) or [templates/journey.md](templates/journey.md); the comments in each explain its fields and body shape. A folder's `index.md` (and the home page) is a section intro: it introduces the section, is not content and sets no `type`.
+
+| Field | On | Value |
+|---|---|---|
+| `title`, `applyWhen`, `lastReviewed` | every page | required; `lastReviewed` is a date, `2026-11-25` |
+| `untried` | every page | `source` and an optional `url`, when the page is not first-hand |
+| `type` | every page but section intros | `concept`, `rule` or `journey` |
+| `pillar` | Rule | required: `context`, `workflows` or `tools`, matching the Rule's folder |
+| `selfAssessment` | Rule | optional yes/no question; "yes" means the Rule is followed |
+| `related` | Rule | optional list of other Rules by id, `rules/workflows/some-rule` |
+| `startingPoint` | Journey | required: the state of the project when the reader begins |
+
+To mark a single claim Untried, make the page MDX and put `<Untried source="…" url="…" />` right after the claim; the Rule template shows how. The build fails on a page that breaks the model, naming the page and the field: the schema is in `src/content.config.ts`, and the checks that need a page's folder are in `src/route-middleware.ts`.
+
 ## Vocabulary and decisions
 
 - Use the terms in [GLOSSARY.md](GLOSSARY.md) and avoid the words it lists under _Avoid_.
@@ -25,9 +41,12 @@ Never invent a Concept, a Rule or a Journey step to fill space.
 ```sh
 pnpm install --frozen-lockfile
 pnpm build
+pnpm test
 ```
 
-`pnpm build` builds the site and runs every check; it fails on a broken internal link. Run it before opening a pull request; CI runs the same command (`.github/workflows/site.yml`).
+`pnpm build` builds the site; it fails on a broken internal link or a page that breaks the content model. `pnpm test` builds the site again, and fixture sites from `tests/fixtures/`, and checks what a reader receives: the content model's failures, and how its metadata shows on a page. Run both before opening a pull request; CI runs the same commands (`.github/workflows/site.yml`).
+
+- Fixture pages live in `tests/fixtures/` and never in `src/content/docs/`; a test copies them into a build of its own. A new check asserts on built pages, not on the code that builds them.
 
 - Link to pages with root-relative addresses (`/rules/context/`), never with the base path.
 - Add a page by adding a file to its section folder; do not edit the sidebar in `astro.config.mjs`.

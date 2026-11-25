@@ -61,6 +61,9 @@ jobs:
           SITE: ${{ steps.configure.outputs.origin }}
           BASE_PATH: ${{ steps.configure.outputs.base_path }}
 
+      - name: Test
+        run: pnpm test
+
       - if: steps.pages.outputs.enabled == 'true' && github.event_name == 'push'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
