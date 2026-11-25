@@ -31,7 +31,7 @@ Link to another page with its root-relative address, such as `/rules/context/`, 
 
 ## For agents
 
-An agent reads the Index first: `llms.txt` at the site's root, which says what to do first and lists every Concept, Journey and Rule with its apply-when line and the address of its plain text. Every page is plain Markdown at its own address with `.md` in place of the trailing slash, such as `rules/context.md` for `rules/context/`, and the home page is `index.md`. Both are static files: a plain HTTP request returns them, with no script to run. Both are generated from the pages' metadata, as is the table of Rules on the Rules page, so adding a page updates them.
+An agent reads the Index first: `llms.txt` at the site's root, which says what to do first and lists every Concept, Journey and Rule with its apply-when line and the address of its plain text. Every page is plain Markdown at its own address with `.md` in place of the trailing slash, such as `rules/context.md` for `rules/context/`, and the home page is `index.md`. Both are static files: a plain HTTP request returns them, with no script to run. Both are generated from the pages' metadata, as are the table of Rules on the Rules page and the self-assessment (`rules/self-assessment/`, one question per Rule that declares one), so adding a page updates them.
 
 ## Run it locally
 
@@ -40,6 +40,7 @@ You need Node 24, pnpm (the version is pinned in `package.json`) and make.
 ```sh
 make dev      # install, then serve the site at http://localhost:4321 and reload on change
 make check    # install, build the site into dist/, run every check and the tests
+              # (installs Chromium's headless shell for the one browser test)
 ```
 
 `make check` fails when an internal link is broken or a page's metadata is missing or wrong.

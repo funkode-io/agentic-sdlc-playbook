@@ -40,6 +40,10 @@ _Avoid_: Tutorial, course, guide, path
 The short page that opens a section of the site and says what the section holds; it is navigation, not content, and is never a Concept, a Rule or a Journey.
 _Avoid_: Overview page, landing page, index page
 
+**Generated page**:
+A page whose body is built from other pages' metadata rather than written, such as the self-assessment; like a section intro it is not content, and is never a Concept, a Rule or a Journey.
+_Avoid_: Tool page, app, widget
+
 **Starting point**:
 The state of the reader's project when they begin a journey: new, existing without context, or existing with context. The team Journey starts from a project one developer has already set up.
 _Avoid_: Scenario, maturity level
@@ -47,6 +51,10 @@ _Avoid_: Scenario, maturity level
 **Self-assessment**:
 The set of questions that opens the journey for a project that already has context, pointing the reader to the rules that fill their gaps without grading them.
 _Avoid_: Audit, maturity score
+
+**Gap**:
+A Rule whose self-assessment question the reader answered no or not sure; the brief the self-assessment copies lists only gaps.
+_Avoid_: Failure, finding, weakness
 
 **Untried**:
 The mark on advice we read or heard but have not yet applied ourselves; unmarked advice is first-hand.

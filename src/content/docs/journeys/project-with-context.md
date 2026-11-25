@@ -8,4 +8,6 @@ sidebar:
   order: 3
 ---
 
-No steps yet. Each step is added together with the [Rule](/rules/) it links to.
+1. Take the [self-assessment](/rules/self-assessment/) to find your gaps.
+
+Further steps are added together with the [Rules](/rules/) they link to.

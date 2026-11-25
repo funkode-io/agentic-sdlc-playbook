@@ -38,6 +38,12 @@ export const rules = async () =>
 			pillarOrder.indexOf(a.data.pillar!) - pillarOrder.indexOf(b.data.pillar!) ||
 			a.data.title.localeCompare(b.data.title));
 
+/** Every published Rule that declares a self-assessment question, in the order of `rules()`. */
+export const questions = async () => (await rules()).filter((rule) => rule.data.selfAssessment);
+
+/** What the self-assessment says while no Rule declares a question. */
+export const noQuestions = 'No Rule declares a self-assessment question yet.';
+
 /** A Markdown list item linking to a page's plain text, with its apply-when line. */
 export const indexLine = (page: Page) =>
 	`- [${page.data.title}](${plainTextAddress(route(page))}): ${page.data.applyWhen}`;
@@ -61,6 +67,12 @@ const components: Record<string, (attrs: Record<string, string>) => Promise<stri
 			...all.map((rule) =>
 				`| [${rule.data.title.replaceAll('|', '\\|')}](${plainTextAddress(route(rule))}) | ${pillarName(rule)} | ${rule.data.applyWhen.replaceAll('|', '\\|')} |`),
 		].join('\n');
+	},
+	SelfAssessment: async () => {
+		const all = await questions();
+		if (all.length === 0) return noQuestions;
+		return all.map((rule) =>
+			`- ${rule.data.selfAssessment} Rule: [${rule.data.title}](${plainTextAddress(route(rule))})`).join('\n');
 	},
 };
 

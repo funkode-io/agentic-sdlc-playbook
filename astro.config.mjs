@@ -41,6 +41,8 @@ export default defineConfig({
 					label: 'Rules',
 					items: [
 						{ slug: 'rules' },
+						// A generated page, built from the Rules' questions; not in a pillar.
+						{ slug: 'rules/self-assessment' },
 						folder('Context', 'rules/context'),
 						folder('Workflows', 'rules/workflows'),
 						folder('Tools', 'rules/tools'),
