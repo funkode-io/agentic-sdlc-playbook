@@ -8,7 +8,7 @@ Hold every change to content against these six:
 
 1. **Honest evidence:** first-hand, or marked Untried.
 2. **Most important first.**
-3. **Sentence, then six bullets, then depth.**
+3. **Sentence, then 6 by 6, then depth:** at most six bullets, at most six words each.
 4. **Any stack, any Harness.**
 5. **Link, don't teach.**
 6. **No project, product or company named.**
