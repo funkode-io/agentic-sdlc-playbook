@@ -44,6 +44,8 @@ export default defineConfig({
 					],
 				},
 			],
+			customCss: ['./src/styles/custom.css'],
+			routeMiddleware: './src/overview-labels.ts',
 			plugins: [starlightLinksValidator()],
 		}),
 	],
