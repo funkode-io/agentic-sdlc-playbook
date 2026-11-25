@@ -31,16 +31,14 @@ Link to another page with its root-relative address, such as `/rules/context/`, 
 
 ## Run it locally
 
-You need Node 24 and pnpm (the version is pinned in `package.json`).
+You need Node 24, pnpm (the version is pinned in `package.json`) and make.
 
 ```sh
-pnpm install --frozen-lockfile
-pnpm dev      # serve the site at http://localhost:4321 and reload on change
-pnpm build    # build the site into dist/ and run the checks
-pnpm test     # build the site and the fixture pages in tests/fixtures/, and check the result
+make dev      # install, then serve the site at http://localhost:4321 and reload on change
+make check    # install, build the site into dist/, run every check and the tests
 ```
 
-`pnpm build` fails when an internal link is broken or a page's metadata is missing or wrong.
+`make check` fails when an internal link is broken or a page's metadata is missing or wrong.
 
 ## Propose a change
 
@@ -59,7 +57,7 @@ The Playbook is published from two repositories whose `main` branches stay the s
 
 Either way, every pull request builds the site and runs the checks, and a change is merged only after review.
 
-Merges to `main` deploy the site to GitHub Pages wherever the repository has Pages enabled.
+Merges to `main` deploy the site to GitHub Pages wherever the repository's Pages settings deploy from GitHub Actions; elsewhere the site is built and checked but not deployed.
 
 ## Licence
 

@@ -23,8 +23,9 @@ selfAssessment: Does the project already follow this advice?
 
 One sentence stating the advice.
 
-- At most six short bullets, most important first.
-- Each one a consideration the reader weighs before acting.
+- At most six bullets, six words each.
+- Most important first.
+- Each a consideration to weigh.
 
 ## Why
 
