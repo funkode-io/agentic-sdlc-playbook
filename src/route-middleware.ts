@@ -3,6 +3,7 @@
 // page and the field.
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import { getEntry } from 'astro:content';
+import { isIntro as isSectionIntro } from './plain-text';
 
 export const onRequest = defineRouteMiddleware(async ({ locals }) => {
 	const { entry } = locals.starlightRoute;
@@ -16,7 +17,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals }) => {
 
 	// Section intros are the folder `index` pages; every other page is a Concept,
 	// a Rule or a Journey, in the folder of its type (a Rule in its pillar's folder).
-	const isIntro = /(^|\/)index\.mdx?$/.test(path);
+	const isIntro = isSectionIntro(entry);
 	if (isIntro && type) fail('type', 'A section intro has no content type.');
 	if (!isIntro && !type) fail('type', 'Required: concept, rule or journey.');
 	const folder = { concept: 'basics', journey: 'journeys', rule: `rules/${pillar}` };

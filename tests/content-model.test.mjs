@@ -5,7 +5,8 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join, relative } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -65,6 +66,61 @@ const routes = (out) => files(out)
 	.filter((file) => file.endsWith('index.html'))
 	.map((file) => `/${file.replace(/index\.html$/, '')}`);
 
+/**
+ * Serves a built site under its base path, as a static host does, and fetches
+ * `path` (under the base) with a plain HTTP request: no browser, no script.
+ */
+async function get(out, base, path) {
+	const server = createServer((req, res) => {
+		const file = join(out, decodeURIComponent(req.url.slice(base.length)));
+		if (!req.url.startsWith(`${base}/`) || !existsSync(file) || !statSync(file).isFile()) return res.writeHead(404).end();
+		res.writeHead(200).end(readFileSync(file));
+	});
+	await new Promise((resolve) => server.listen(0, resolve));
+	try {
+		const response = await fetch(`http://localhost:${server.address().port}${path}`);
+		assert.equal(response.status, 200, `${path} is not served`);
+		return await response.text();
+	} finally {
+		server.close();
+	}
+}
+
+/** The Index's lines: each page's title, plain-text address and apply-when line. */
+const indexEntries = (index) => [...index.matchAll(/^- \[(.+)\]\((\S+)\): (.*)$/gm)]
+	.map(([, title, address, applyWhen]) => ({ title, address, applyWhen }));
+
+/** The page route a plain-text address stands for: `/base/rules.md` → `/rules/`. */
+const routeOf = (address, base) => {
+	const path = address.slice(base.length).replace(/\.md$/, '/');
+	return path === '/index/' ? '/' : path;
+};
+
+/**
+ * Checks what an agent receives from a built site: it fetches the Index, then every
+ * page's plain text from the address the Index gives.
+ */
+async function checkAgentOutputs(out, base) {
+	const index = await get(out, base, `${base}/llms.txt`);
+	assert.match(index, /^# .+\n\n> .+/, 'the Index opens with the llms.txt title and summary');
+	const entries = indexEntries(index);
+	const listed = entries.map(({ address }) => routeOf(address, base));
+	assert.deepEqual([...listed].sort(), routes(out).sort(), 'the Index lists every page exactly once');
+
+	for (const { title, address, applyWhen } of entries) {
+		assert.ok(address.startsWith(`${base}/`), `${address} does not honour the base path`);
+		assert.ok(applyWhen.trim(), `${address} has no apply-when line in the Index`);
+		const route = routeOf(address, base);
+		const text = await get(out, base, address);
+		assert.equal(page(out, route).html.match(/<h1[^>]*>([^<]*)<\/h1>/)[1], title, route);
+		assert.ok(text.startsWith(`# ${title}\n`), `${address} does not open with its title`);
+		assert.ok(text.includes(`Apply when: ${applyWhen}`), `${address} lacks its apply-when line`);
+		assert.doesNotMatch(text, /<\/?[a-z][a-z0-9-]*[\s>/]/, `${address} holds HTML`);
+		assert.doesNotMatch(text, /Skip to content|On this page|Search/, `${address} holds site chrome`);
+	}
+	return { index, entries };
+}
+
 describe('the published site', () => {
 	let site;
 	before(() => {
@@ -92,6 +148,15 @@ describe('the published site', () => {
 
 	it('shows the team Journey as Untried, with its source', () => {
 		assert.match(page(site.out, 'journeys/team').text, /Untried Source: Not yet walked with real teams\./);
+	});
+
+	it('gives an agent the Index and every page as plain text, with no chrome', async () => {
+		await checkAgentOutputs(site.out, '');
+	});
+
+	it('says the Rules table is empty rather than showing an empty table', () => {
+		assert.match(page(site.out, 'rules').text, /No Rules yet\./);
+		assert.doesNotMatch(page(site.out, 'rules').html, /<table/);
 	});
 });
 
@@ -136,6 +201,36 @@ describe('fixture pages that follow the content model', () => {
 		const { html, text } = page(site.out, 'rules/context/fixture-rule');
 		assert.match(text, /Related Rules Fixture untried rule When a check needs a Rule that is Untried as a whole\./);
 		assert.match(html, new RegExp(`href="${base}/rules/workflows/fixture-untried-rule/"`));
+	});
+
+	it('lists added pages in the Index under the base path, each as plain text', async () => {
+		const { entries } = await checkAgentOutputs(site.out, base);
+		assert.deepEqual(entries.find(({ title }) => title === 'Fixture rule'), {
+			title: 'Fixture rule',
+			address: `${base}/rules/context/fixture-rule.md`,
+			applyWhen: 'When a check needs a Rule with related Rules and an inline Untried claim.',
+		});
+	});
+
+	it('gives a page as plain text with its content, Untried marks and related Rules', async () => {
+		const rule = await get(site.out, base, `${base}/rules/context/fixture-rule.md`);
+		assert.match(rule, /^A first-hand claim\.$/m);
+		assert.match(rule, /^An inline claim\. _\(Untried\. Source: \[Fixture inline source\]\(https:\/\/example\.com\/inline-source\)\)_$/m);
+		assert.doesNotMatch(rule, /import /, 'MDX code is not content');
+		assert.ok(rule.includes(`## Related Rules\n\n- [Fixture untried rule](${base}/rules/workflows/fixture-untried-rule.md): When a check needs a Rule that is Untried as a whole.`));
+		const untried = await get(site.out, base, `${base}/rules/workflows/fixture-untried-rule.md`);
+		assert.match(untried, /^Untried\. Source: \[Fixture page source\]\(https:\/\/example\.com\/page-source\)$/m);
+		const journey = await get(site.out, base, `${base}/journeys/template-journey.md`);
+		assert.match(journey, /^Starting point: The state of the project when the reader begins this Journey\.$/m);
+	});
+
+	it('shows every Rule with its apply-when line in the Rules table, for humans and agents', async () => {
+		const { html, text } = page(site.out, 'rules');
+		assert.match(text, /Fixture rule Context When a check needs a Rule with related Rules and an inline Untried claim\./);
+		assert.match(text, /Fixture untried rule Workflows When a check needs a Rule that is Untried as a whole\./);
+		assert.match(html, new RegExp(`href="${base}/rules/context/fixture-rule/"`));
+		const rules = await get(site.out, base, `${base}/rules.md`);
+		assert.ok(rules.includes(`| [Fixture rule](${base}/rules/context/fixture-rule.md) | Context | When a check needs a Rule with related Rules and an inline Untried claim. |`));
 	});
 });
 

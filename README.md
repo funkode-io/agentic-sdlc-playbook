@@ -29,6 +29,10 @@ Pages are Markdown, and MDX only where a page needs a rich component. Why: [ADR 
 
 Link to another page with its root-relative address, such as `/rules/context/`, never with the site's base path; the build adds the base path.
 
+## For agents
+
+An agent reads the Index first: `llms.txt` at the site's root, which lists every page with its apply-when line and the address of its plain text. Every page is plain Markdown at its own address with `.md` in place of the trailing slash, such as `rules/context.md` for `rules/context/`, and the home page is `index.md`. Both are static files: a plain HTTP request returns them, with no script to run. Both are generated from the pages' metadata, as is the table of Rules on the Rules page, so adding a page updates them.
+
 ## Run it locally
 
 You need Node 24 and pnpm (the version is pinned in `package.json`).

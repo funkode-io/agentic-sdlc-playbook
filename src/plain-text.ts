@@ -1,0 +1,124 @@
+// What agents read: every published page as plain Markdown, at an address derived
+// from the page's own (`/rules/context/foo/` → `/rules/context/foo.md`, the home
+// page → `/index.md`), and the Index that lists them (`src/pages/llms.txt.ts`).
+//
+// The plain text is the page's Markdown source, headed by its metadata, so it
+// carries the content and none of the site chrome. A component in an MDX page
+// has no Markdown source: it shows as `components` below renders it, or else as
+// its title, link and description only (ADR 0001: every component degrades it).
+import { getCollection, getEntries, type CollectionEntry } from 'astro:content';
+
+type Page = CollectionEntry<'docs'>;
+
+// Absolute when the site's address is known, so an agent can fetch a link it copied.
+const base = `${import.meta.env.SITE ? new URL(import.meta.env.SITE).origin : ''}${import.meta.env.BASE_URL.replace(/\/$/, '')}`;
+
+/** The plain-text address of a page, from its root-relative address (`/rules/`). */
+export const plainTextAddress = (route: string) =>
+	`${base}${route === '/' ? '/index' : route.replace(/\/$/, '')}.md`;
+
+/** A page's root-relative address, as content links to it. */
+export const route = (page: Page) => (page.id === 'index' ? '/' : `/${page.id}/`);
+
+/** A section intro is a folder's `index` page; the home page is one too. */
+export const isIntro = (page: Page) => /(^|\/)index\.mdx?$/.test(page.filePath ?? '');
+
+/** Every page the built site publishes, as Starlight decides it (drafts only in dev). */
+export const publishedPages = () =>
+	getCollection('docs', ({ data }) => import.meta.env.MODE !== 'production' || data.draft === false);
+
+const pillarOrder = ['context', 'workflows', 'tools'];
+
+/** Every published Rule, by pillar and then title. */
+export const rules = async () =>
+	(await publishedPages())
+		.filter((page) => page.data.type === 'rule')
+		.sort((a, b) =>
+			pillarOrder.indexOf(a.data.pillar!) - pillarOrder.indexOf(b.data.pillar!) ||
+			a.data.title.localeCompare(b.data.title));
+
+/** A Markdown list item linking to a page's plain text, with its apply-when line. */
+export const indexLine = (page: Page) =>
+	`- [${page.data.title}](${plainTextAddress(route(page))}): ${page.data.applyWhen}`;
+
+/** A Rule's pillar as readers see it: `Context`. */
+export const pillarName = (rule: Page) => rule.data.pillar![0]!.toUpperCase() + rule.data.pillar!.slice(1);
+
+/**
+ * Components that show as text in a page's plain text, by name, given the
+ * component's attributes. A component that agents need to read, such as a
+ * generated list of questions, adds its rendering here.
+ */
+const components: Record<string, (attrs: Record<string, string>) => Promise<string> | string> = {
+	Untried: ({ source, url }) => `_(Untried. Source: ${url ? `[${source}](${url})` : source})_`,
+	RulesTable: async () => {
+		const all = await rules();
+		if (all.length === 0) return 'No Rules yet.';
+		return [
+			'| Rule | Pillar | Apply when |',
+			'|---|---|---|',
+			...all.map((rule) =>
+				`| [${rule.data.title}](${plainTextAddress(route(rule))}) | ${pillarName(rule)} | ${rule.data.applyWhen.replaceAll('|', '\\|')} |`),
+		].join('\n');
+	},
+};
+
+/** A root-relative link to a page points at its plain text; any other gets the base. */
+const plainTextHref = (href: string) =>
+	!href.startsWith('/') || href.startsWith('//') ? href
+		: href.replace(/^[^#]*/, (path) => (path.endsWith('/') ? plainTextAddress(path) : base + path));
+
+const plainTextLinks = (markdown: string) =>
+	markdown.replace(/(\]\(|^\[[^\]]+\]:\s*)(\/[^)\s]*)/gm, (_, before, href) => before + plainTextHref(href));
+
+/** Any other component shows its title, as a link when it has one, and description. */
+const anyComponent = ({ title, href, description }: Record<string, string>) =>
+	!title ? '' : (href ? `[${title}](${plainTextHref(href)})` : `**${title}**`) + (description ? `: ${description}` : '');
+
+/** A component's opening or self-closing tag, `<Name a="…" b="…" />`, with its attributes. */
+const componentTag = /<([A-Z]\w*)((?:\s+\w+="[^"]*")*)\s*\/?>/g;
+const attribute = /(\w+)="([^"]*)"/g;
+
+/** MDX prose without its code and components: ESM lines go, components show as text. */
+async function mdxProse(markdown: string) {
+	markdown = markdown.replace(/^(import|export)\s.*$/gm, '');
+	const rendered = await Promise.all(
+		[...markdown.matchAll(componentTag)].map(([, name, attrs]) =>
+			(components[name!] ?? anyComponent)(Object.fromEntries([...attrs!.matchAll(attribute)].map(([, k, v]) => [k, v])))));
+	let i = 0;
+	return markdown
+		.replace(componentTag, () => rendered[i++]!)
+		// Closing tags go, and children lose the indent under their component.
+		.replace(/<\/[A-Z]\w*>/g, '')
+		.replace(/^\t+/gm, '');
+}
+
+/** A page's Markdown source as agents read it; fenced code is left as written. */
+async function body(page: Page) {
+	const mdx = page.filePath?.endsWith('.mdx');
+	const parts = (page.body ?? '').split(/(^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\2[ \t]*$)/m);
+	let out = '';
+	// split() with two groups yields prose, fence, fence marker, prose, …
+	for (let i = 0; i < parts.length; i += 3) {
+		const prose = parts[i]!;
+		const linked = plainTextLinks(prose);
+		out += (mdx ? await mdxProse(linked) : linked) + (parts[i + 1] ?? '');
+	}
+	return out.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+/** A page as plain Markdown: its title and metadata, then its content. */
+export async function plainText(page: Page) {
+	const { title, applyWhen, lastReviewed, untried, startingPoint, related } = page.data;
+	const meta = [
+		`Apply when: ${applyWhen}`,
+		`Last reviewed: ${lastReviewed.toISOString().slice(0, 10)}`,
+		untried && `Untried. Source: ${untried.url ? `[${untried.source}](${untried.url})` : untried.source}`,
+		startingPoint && `Starting point: ${startingPoint}`,
+	].filter(Boolean);
+	const parts = [`# ${title}`, meta.join('\n'), await body(page)];
+	// A missing related Rule fails the build on the page's HTML, naming the field.
+	const relatedRules = (await getEntries(related ?? [])).filter((rule) => rule !== undefined);
+	if (relatedRules.length > 0) parts.push(`## Related Rules\n\n${relatedRules.map(indexLine).join('\n')}`);
+	return `${parts.filter(Boolean).join('\n\n')}\n`;
+}
