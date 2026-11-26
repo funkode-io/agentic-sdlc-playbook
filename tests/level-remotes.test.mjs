@@ -94,4 +94,13 @@ describe('the remote check', () => {
 		assert.equal(level().status, 2);
 		assert.deepEqual(level('one'), { status: 0, line: `level ${head} (one remote, nothing to compare)` });
 	});
+
+	it('compares the two remotes named in playbook.remotes when the clone has more', () => {
+		const head = commit('first');
+		git('push', '--quiet', 'one', 'main');
+		git('push', '--quiet', 'two', 'main');
+		git('remote', 'add', 'origin', join(dir, 'one'));
+		git('config', 'playbook.remotes', 'one two');
+		assert.deepEqual(level(), { status: 0, line: `level ${head}` });
+	});
 });

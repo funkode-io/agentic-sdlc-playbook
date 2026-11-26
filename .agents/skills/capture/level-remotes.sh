@@ -1,6 +1,6 @@
 #!/bin/sh
 # Compares `main` on the two remotes the Playbook is published from: the two named,
-# or the clone's remotes when none are named. With --sync, fast-forwards a lagging
+# else those in `git config playbook.remotes`, else the clone's remotes. With --sync, fast-forwards a lagging
 # main to the other. It never forces, merges or seeds an empty remote.
 #
 # Prints one line. Exit status:
@@ -12,7 +12,7 @@ set -eu
 
 sync=no
 if [ "${1-}" = --sync ]; then sync=yes; shift; fi
-[ $# -gt 0 ] || set -- $(git remote)
+[ $# -gt 0 ] || set -- $(git config playbook.remotes || git remote)
 
 main_of() {
 	out=$(git ls-remote "$1" refs/heads/main) || { echo "stop: cannot reach $1"; exit 2; }

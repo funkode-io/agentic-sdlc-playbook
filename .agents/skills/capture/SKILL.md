@@ -88,7 +88,7 @@ Done when it prints `level`.
 
 ## Remote check
 
-`sh .agents/skills/capture/level-remotes.sh [--sync] [<remote> <remote>]` compares `main` on the two remotes the Playbook is published from: the clone's remotes, unless you name two. It prints one line:
+`sh .agents/skills/capture/level-remotes.sh [--sync] [<remote> <remote>]` compares `main` on the two remotes the Playbook is published from: the two you name, else the two in `git config playbook.remotes` (set it when the clone also has a personal fork, e.g. `git config playbook.remotes "upstream enterprise"`), else the clone's remotes. It prints one line:
 
 | Line | Exit | Then |
 |---|---|---|
