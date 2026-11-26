@@ -1,0 +1,89 @@
+name: Site
+
+# Builds and checks the site on every pull request. On a push to main it also
+# deploys to GitHub Pages, but only where Pages is set to deploy from GitHub
+# Actions; elsewhere the deploy is skipped. The site address and base path come
+# from the repository's Pages settings, so this file works unchanged on any remote.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    outputs:
+      deploy: ${{ steps.pages.outputs.enabled == 'true' && github.event_name == 'push' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Check whether Pages deploys from GitHub Actions
+        id: pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Only a 404 means Pages is off; any other failure fails the run, so a
+          # deploy is never skipped silently.
+          if build_type=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type 2>pages.err); then :
+          elif grep -q 'HTTP 404' pages.err; then build_type=none
+          else cat pages.err >&2; exit 1
+          fi
+          if [ "$build_type" = workflow ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::GitHub Pages does not deploy from GitHub Actions in this repository, so the site is built and checked but not deployed."
+          fi
+
+      - name: Read the site address from the Pages settings
+        id: configure
+        if: steps.pages.outputs.enabled == 'true'
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      # With Pages, build for its address; without, make check uses a stand-in
+      # base path, so links are checked as a project site serves them either way.
+      - name: Build and check
+        env:
+          PAGES_ENABLED: ${{ steps.pages.outputs.enabled }}
+          PAGES_ORIGIN: ${{ steps.configure.outputs.origin }}
+          PAGES_BASE_PATH: ${{ steps.configure.outputs.base_path }}
+        run: |
+          if [ "$PAGES_ENABLED" = true ]; then export SITE="$PAGES_ORIGIN" BASE_PATH="$PAGES_BASE_PATH"; fi
+          make check
+
+      - if: steps.pages.outputs.enabled == 'true' && github.event_name == 'push'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -37,7 +37,7 @@ A step-by-step path from one starting point to a project fully set up for agenti
 _Avoid_: Tutorial, course, guide, path
 
 **Starting point**:
-The state of the reader's project when they begin a journey: new, existing without context, or existing with context.
+The state of the reader's project when they begin a journey: new, existing without context, or existing with context. The team Journey starts from a project one developer has already set up.
 _Avoid_: Scenario, maturity level
 
 **Self-assessment**:

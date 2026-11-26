@@ -1,0 +1,52 @@
+# Agentic SDLC Playbook
+
+> Everything a developer needs to start working with coding agents, on any stack, and nothing more.
+
+The Playbook is a small site of curated, opinionated advice for developers who want to work with coding agents, and for the agents working with them. It is built on three pillars:
+
+- **Context**: what the agent knows.
+- **Workflows**: repeatable processes for doing software work with agents.
+- **Tools**: what the agent runs in and works with.
+
+The words used here have precise meanings; see [GLOSSARY.md](GLOSSARY.md).
+
+## How it is organised
+
+The site has four sections, each a folder under `src/content/docs/`:
+
+| Section | Folder | Holds |
+|---|---|---|
+| Start here | `start-here/` | How to use the Playbook |
+| Basics | `basics/` | Concepts: one idea per page, no advice |
+| Journeys | `journeys/` | A step-by-step path per starting point |
+| Rules | `rules/context/`, `rules/workflows/`, `rules/tools/` | One piece of advice per page, in the folder of its pillar |
+
+The home page is `src/content/docs/index.mdx`. The sidebar is generated from the folders: a new page appears in its section without touching any configuration.
+
+Pages are Markdown, and MDX only where a page needs a rich component. Why: [ADR 0001](docs/adr/0001-markdown-source-html-for-humans-plain-text-for-agents.md). Decisions live in `docs/adr/`.
+
+Link to another page with its root-relative address, such as `/rules/context/`, never with the site's base path; the build adds the base path.
+
+## Run it locally
+
+You need Node 24, pnpm (the version is pinned in `package.json`) and make.
+
+```sh
+make dev      # install, then serve the site at http://localhost:4321 and reload on change
+make check    # install, build the site into dist/ and run every check
+```
+
+`make check` fails when an internal link is broken.
+
+## Propose a change
+
+1. Branch from `main`.
+2. Make the change, holding it against the principles in [AGENTS.md](AGENTS.md).
+3. Run `make check` and make sure it passes.
+4. Open a pull request. Every pull request builds the site and runs the checks; a change is merged only after review.
+
+Merges to `main` deploy the site to GitHub Pages wherever the repository's Pages settings deploy from GitHub Actions; elsewhere the site is built and checked but not deployed.
+
+## Licence
+
+The content (everything under `src/content/`) is licensed under [CC BY 4.0](LICENSE-CONTENT). The code that builds the site is licensed under the [MIT licence](LICENSE).
