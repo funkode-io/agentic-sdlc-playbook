@@ -8,22 +8,23 @@ hero:
   tagline: Everything a developer needs to start working with coding agents, on any stack, and nothing more.
 ---
 
-import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+import Card from '../../components/Card.astro';
 
 ## Three pillars
 
 Every piece of advice in the Playbook belongs to one pillar.
 
 <CardGrid>
-	<Card title="Context" icon="open-book">
+	<Card title="Context" href="/rules/context/" icon="open-book">
 		What the agent knows: the right amount of the right information, neither too
 		much nor too little.
 	</Card>
-	<Card title="Workflows" icon="list-format">
+	<Card title="Workflows" href="/rules/workflows/" icon="list-format">
 		Repeatable processes for doing software work with agents, repeatable so they
 		can be measured and improved.
 	</Card>
-	<Card title="Tools" icon="setting">
+	<Card title="Tools" href="/rules/tools/" icon="setting">
 		What the agent runs in and works with: harnesses, their extensions, and the
 		setup that lets several agents work at once.
 	</Card>

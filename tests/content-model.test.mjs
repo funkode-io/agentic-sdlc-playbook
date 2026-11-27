@@ -266,6 +266,12 @@ describe('fixture pages that follow the content model', () => {
 		assert.doesNotMatch(text, /Fixture rule Untried/, 'the page as a whole is not Untried');
 	});
 
+	it('makes each pillar card on the home page a link to its Rules, under the base path', () => {
+		const { html } = page(site.out, '');
+		for (const pillar of ['Context', 'Workflows', 'Tools'])
+			assert.ok(html.includes(`<a href="${base}/rules/${pillar.toLowerCase()}/">${pillar}</a>`), pillar);
+	});
+
 	it('links a Rule to its related Rules', () => {
 		const { html, text } = page(site.out, 'rules/context/fixture-rule');
 		assert.match(text, /Related Rules Fixture untried rule When a check needs a Rule that is Untried as a whole\./);

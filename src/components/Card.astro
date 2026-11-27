@@ -1,0 +1,31 @@
+---
+// Starlight's Card with an optional `href`: the title becomes a link that covers
+// the whole card, as on a LinkCard, and the Card keeps its icon. The build adds the
+// base path to `href` and the link check checks it, as for a LinkCard.
+import { Card } from '@astrojs/starlight/components';
+import type { ComponentProps } from 'astro/types';
+
+type Props = ComponentProps<typeof Card> & { href?: string };
+
+const { href, title, ...props } = Astro.props;
+---
+
+<Card {...props} title={href ? `<a href="${href}">${title}</a>` : title}><slot /></Card>
+
+<style>
+	:global(.card:has(.title a)) {
+		position: relative;
+	}
+	:global(.card .title a) {
+		color: inherit;
+		text-decoration: none;
+	}
+	:global(.card .title a::before) {
+		content: '';
+		position: absolute;
+		inset: 0;
+	}
+	:global(.card:has(.title a):hover) {
+		border-color: var(--sl-color-gray-2);
+	}
+</style>
