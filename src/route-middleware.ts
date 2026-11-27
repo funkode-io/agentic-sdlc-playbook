@@ -21,7 +21,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals }) => {
 		for (const { attrs } of locals.starlightRoute.head)
 			if (attrs?.name === 'description' || attrs?.property === 'og:description') attrs.content = applyWhen;
 
-	// Section intros are the `index` pages of the home page and the section and pillar
+	// Section intros are the `index.md` or `index.mdx` of the home page and the section and pillar
 	// folders; every other page is a Concept, a Rule or a Journey, in the folder of its
 	// type (a Rule in its pillar's folder).
 	const isIntro = isSectionIntro(entry);

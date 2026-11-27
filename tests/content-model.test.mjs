@@ -260,7 +260,9 @@ describe('fixture pages that follow the content model', () => {
 		const text = await get(site.out, base, `${base}/rules/tools/fixture-code-rule.md`);
 		assert.ok(text.endsWith([
 			'Return `Option<String>` and link with `[Rules](/rules/)`, never',
-			'import the base path.',
+			`import the base path. See [Rules](${base}/rules.md) too.[^1]`,
+			'',
+			"[^1]: /etc/ holds the system's files.",
 			'',
 			'1. Add the type:',
 			'',
@@ -282,6 +284,8 @@ describe('fixture pages that follow the content model', () => {
 			'',
 		].join('\n')), text);
 		assert.ok(!text.includes('A note for authors'), 'an MDX comment is not content');
+		const template = await get(site.out, base, `${base}/rules/context/template-rule.md`);
+		assert.ok(!template.includes('To mark a single claim Untried'), 'an HTML comment is not content');
 	});
 
 	it('shows every Rule with its apply-when line in the Rules table, for humans and agents', async () => {

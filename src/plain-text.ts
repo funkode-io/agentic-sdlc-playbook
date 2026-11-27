@@ -20,7 +20,7 @@ export const plainTextAddress = (route: string) =>
 /** A page's root-relative address, as content links to it. */
 export const route = (page: Page) => (page.id === 'index' ? '/' : `/${page.id}/`);
 
-/** A section intro is the `index` page of the home page or of a section or pillar folder. */
+/** A section intro is the home page's or a section or pillar folder's `index.md` or `index.mdx`. */
 export const isIntro = (page: Page) =>
 	/(^|\/)src\/content\/docs\/((start-here|basics|journeys|rules(\/(context|workflows|tools))?)\/)?index\.mdx?$/.test(page.filePath ?? '');
 
@@ -59,18 +59,20 @@ const components: Record<string, (attrs: Record<string, string>) => Promise<stri
 			'| Rule | Pillar | Apply when |',
 			'|---|---|---|',
 			...all.map((rule) =>
-				`| [${rule.data.title}](${plainTextAddress(route(rule))}) | ${pillarName(rule)} | ${rule.data.applyWhen.replaceAll('|', '\\|')} |`),
+				`| [${rule.data.title.replaceAll('|', '\\|')}](${plainTextAddress(route(rule))}) | ${pillarName(rule)} | ${rule.data.applyWhen.replaceAll('|', '\\|')} |`),
 		].join('\n');
 	},
 };
 
-/** A root-relative link to a page points at its plain text; any other gets the base. */
+/** A root-relative link to a page (`/rules/` or `/rules`) points at its plain text; a file's gets the base. */
 const plainTextHref = (href: string) =>
 	!href.startsWith('/') || href.startsWith('//') ? href
-		: href.replace(/^[^#]*/, (path) => (path.endsWith('/') ? plainTextAddress(path) : base + path));
+		: href.replace(/^[^#]*/, (path) =>
+			(/\.\w+$/.test(path) ? base + path : plainTextAddress(path.endsWith('/') ? path : `${path}/`)));
 
+/** Inline links and reference definitions; a footnote (`[^1]: /etc/ …`) is not a link. */
 const plainTextLinks = (markdown: string) =>
-	markdown.replace(/(\]\(|^\[[^\]]+\]:\s*)(\/[^)\s]*)/gm, (_, before, href) => before + plainTextHref(href));
+	markdown.replace(/(\]\(|^\[[^\]^][^\]]*\]:\s*)(\/[^)\s]*)/gm, (_, before, href) => before + plainTextHref(href));
 
 /** Any other component shows its title, as a link when it has one, and description. */
 const anyComponent = ({ title, href, description }: Record<string, string>) =>
@@ -105,14 +107,16 @@ const code = /^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\2[ \t]*$|``[^`]*``|`
 /** A page's Markdown source as agents read it; code is left as written. */
 async function body(page: Page) {
 	const kept: string[] = [];
-	// Code is set aside while the prose around it is rewritten. A fence that is a
-	// component's child sits a tab in, which MDX drops, so the fence drops it too.
-	let text = (page.body ?? '').replace(code, (match, indent?: string) => {
-		kept.push(indent && /^\t+$/.test(indent) ? match.replace(new RegExp(`^${indent}`, 'gm'), '') : match);
+	const mdx = page.filePath?.endsWith('.mdx');
+	// Code is set aside while the prose around it is rewritten. In MDX, a fence that
+	// is a component's child sits a tab in, which MDX drops, so the fence drops it too.
+	let text = (page.body ?? '').replace(/\r\n?/g, '\n').replace(code, (match, indent?: string) => {
+		kept.push(mdx && indent && /^\t+$/.test(indent) ? match.replace(new RegExp(`^${indent}`, 'gm'), '') : match);
 		return `\0${kept.length - 1}\0`;
 	});
-	text = plainTextLinks(text);
-	if (page.filePath?.endsWith('.mdx')) text = await mdxProse(text);
+	// HTML comments are notes for authors, which readers never see.
+	text = plainTextLinks(text.replace(/<!--[\s\S]*?-->/g, ''));
+	if (mdx) text = await mdxProse(text);
 	return text.replace(/\n{3,}/g, '\n\n').replace(/\0(\d+)\0/g, (_, i) => kept[Number(i)]!).trim();
 }
 

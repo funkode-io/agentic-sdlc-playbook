@@ -3,7 +3,7 @@ import { z } from 'astro/zod';
 import { docsLoader } from '@astrojs/starlight/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
 
-/** The only three content types. Section intros (a folder's `index` page) and the home page set none. */
+/** The only three content types. Section intros (a folder's `index.md` or `index.mdx`) and the home page set none. */
 const contentTypes = ['concept', 'rule', 'journey'] as const;
 const pillars = ['context', 'workflows', 'tools'] as const;
 
