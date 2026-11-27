@@ -4,14 +4,15 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const script = fileURLToPath(new URL('../.agents/skills/capture/level-remotes.sh', import.meta.url));
-// Ignore the developer's git configuration, such as commit signing.
+// Ignore the developer's git configuration, such as commit signing, and the repository
+// a git hook runs in, which git names in these variables.
 const env = {
 	...process.env,
 	GIT_CONFIG_GLOBAL: '/dev/null',
@@ -21,6 +22,7 @@ const env = {
 	GIT_COMMITTER_NAME: 'Test',
 	GIT_COMMITTER_EMAIL: 'test@example.com',
 };
+for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY', 'GIT_COMMON_DIR']) delete env[name];
 
 let dir;
 const run = (cmd, args, cwd = join(dir, 'clone')) => spawnSync(cmd, args, { cwd, env, encoding: 'utf8' });
@@ -44,6 +46,7 @@ beforeEach(() => {
 	for (const remote of ['one', 'two']) run('git', ['init', '--quiet', '--bare', remote], dir);
 	run('git', ['init', '--quiet', '-b', 'main', 'clone'], dir);
 	for (const remote of ['one', 'two']) git('remote', 'add', remote, join(dir, remote));
+	git('config', 'playbook.remotes', 'one two');
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -90,7 +93,7 @@ describe('the remote check', () => {
 	it('stops unless it has exactly two remotes to compare, or one', () => {
 		const head = commit('first');
 		git('push', '--quiet', 'one', 'main');
-		git('remote', 'add', 'three', join(dir, 'one'));
+		git('config', 'playbook.remotes', 'one two three');
 		assert.equal(level().status, 2);
 		assert.deepEqual(level('one'), { status: 0, line: `level ${head} (one remote, nothing to compare)` });
 	});
@@ -100,7 +103,36 @@ describe('the remote check', () => {
 		git('push', '--quiet', 'one', 'main');
 		git('push', '--quiet', 'two', 'main');
 		git('remote', 'add', 'origin', join(dir, 'one'));
-		git('config', 'playbook.remotes', 'one two');
 		assert.deepEqual(level(), { status: 0, line: `level ${head}` });
+	});
+
+	it('stops on several remotes and no playbook.remotes, since one may be a personal fork', () => {
+		commit('first');
+		git('push', '--quiet', 'one', 'main');
+		git('push', '--quiet', 'two', 'main');
+		git('config', '--unset', 'playbook.remotes');
+		const { status, line } = level();
+		assert.equal(status, 2);
+		assert.match(line, /^stop: several remotes and no playbook\.remotes/);
+	});
+
+	it('compares main only, not a branch whose name ends in refs/heads/main', () => {
+		const head = commit('first');
+		git('push', '--quiet', 'one', 'main', 'main:wip/refs/heads/main');
+		git('push', '--quiet', 'two', 'main');
+		commit('wip');
+		git('push', '--quiet', 'one', 'HEAD:wip/refs/heads/main');
+		assert.deepEqual(level(), { status: 0, line: `level ${head}` });
+	});
+
+	it('stops when --sync is refused, and prints why', () => {
+		commit('first');
+		git('push', '--quiet', 'two', 'main');
+		const head = commit('merged');
+		git('push', '--quiet', 'one', 'main');
+		const hook = join(dir, 'two', 'hooks', 'pre-receive');
+		writeFileSync(hook, '#!/bin/sh\nexit 1\n');
+		chmodSync(hook, 0o755);
+		assert.deepEqual(level('--sync'), { status: 2, line: `stop: two refused the fast-forward of main to ${head}; it may need a pull request` });
 	});
 });

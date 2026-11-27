@@ -1,6 +1,6 @@
 ---
 name: capture
-description: Turn the author's raw note into a Playbook page and a pull request. Use when the author wants to capture a lesson, or to add or change a Concept, a Rule or a Journey step.
+description: Turn the author's raw note into a Playbook page and a pull request. Use when the author wants to capture what they learned working with agents, or to add or change a Concept, a Rule or a Journey step.
 ---
 
 # Capture
@@ -51,9 +51,9 @@ Done when the author has answered all three. Drafting starts after this, never b
 
 Copy the type's template from `templates/` to the chosen file, or open the page being changed, and write from the note and the answers. Then check the draft against each principle in AGENTS.md, fix it until every check passes, and show the author the six results:
 
-1. **Honest evidence:** each claim is first-hand by the author's answer, or marked Untried with its source: `untried` in the frontmatter for the whole page, `<Untried source="…" url="…" />` after a single claim (the Rule template shows how).
+1. **Honest evidence:** each claim is first-hand by the author's answer, or marked Untried with its source, the whole page or one claim, as AGENTS.md's content model says.
 2. **Most important first:** the opening sentence states the advice, or the idea for a Concept; bullets run from most to least important.
-3. **Sentence, then 6 by 6, then depth:** a Rule opens with one sentence, then at most six bullets of at most six words each (count the words of every bullet), then optional depth, Harness notes and read-more links.
+3. **Sentence, then 6 by 6, then depth:** a Rule keeps the body shape of `templates/rule.md`; count the words of every bullet.
 4. **Any stack, any Harness:** the advice holds on any language and stack; what one Harness needs lives only in its Harness note.
 5. **Link, don't teach:** what a source already explains is a link with a "read this if…" clause, not a summary of it.
 6. **No project, product or company named:** no project, product, company, client or colleague, including those in the author's note. The only names are a Harness in its own Harness note, and the source of an Untried mark or a read-more link.
@@ -76,7 +76,7 @@ Done when it passes with no metadata edited by the author.
 
 1. Run the [remote check](#remote-check) again; go on only on `level`.
 2. Commit on the capture branch, with a message naming the page and what changed.
-3. Ask the author which remote to open the pull request on, push the branch there and open it against `main`: `gh pr create --repo <owner>/<name of that remote> --base main`. The body states the note's subject, the type and pillar, the six results and what is Untried.
+3. Ask the author which remote to open the pull request on, push the branch there and open it against `main`: `gh pr create --repo <owner>/<repo> --base main`, where `<owner>/<repo>` is the repository that remote's address names (`git remote get-url <remote>`). The body states the note's subject, the type and pillar, the six results and what is Untried.
 
 Done when the author has the pull request's address.
 
@@ -88,13 +88,13 @@ Done when it prints `level`.
 
 ## Remote check
 
-`sh .agents/skills/capture/level-remotes.sh [--sync] [<remote> <remote>]` compares `main` on the two remotes the Playbook is published from: the two you name, else the two in `git config playbook.remotes` (set it when the clone also has a personal fork, e.g. `git config playbook.remotes "upstream enterprise"`), else the clone's remotes. It prints one line:
+`sh .agents/skills/capture/level-remotes.sh [--sync]` compares `main` on the two remotes the Playbook is published from; its header says which remotes it picks. A clone with several remotes needs `git config playbook.remotes "<remote> <remote>"` naming the two publishing ones, never a personal fork: on `stop: several remotes…`, ask the author which two and set it. It prints one line:
 
-| Line | Exit | Then |
-|---|---|---|
-| `level <commit>` | 0 | Go on. A clone with one remote is level. |
-| `lagging: …` | 3 | Run it with `--sync`, which fast-forwards the lagging `main`, and go on when it prints `level`. |
-| `diverged: …` | 1 | Stop and show the line to the author. Levelling diverged mains is the author's decision. |
-| `stop: …` | 2 | Stop and show the line to the author: a remote is unreachable or has no `main`, or there are not two remotes to compare. |
+| Line | Then |
+|---|---|
+| `level <commit>` | Go on. |
+| `lagging: …` | Run it with `--sync`, which fast-forwards the lagging `main`, and go on when it prints `level`. |
+| `diverged: …` | Stop and show the line to the author. Levelling diverged mains is the author's decision. |
+| `stop: …` | Stop and show the line to the author. |
 
 Levelling runs here, with the author's own credentials. It stays a local step: no automation holds a secret in one organisation with write access to the other.

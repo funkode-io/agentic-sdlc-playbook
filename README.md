@@ -46,7 +46,7 @@ make check    # install, build the site into dist/, run every check and the test
 
 Open a coding agent in your clone and ask it to capture your note ("capture: …"). The `capture` skill (`.agents/skills/capture/`, symlinked from `.claude/skills/capture`; on Windows, clone with `-c core.symlinks=true`) looks for a page to extend before creating one, asks you why the advice holds, whether it is Untried and what differs per Harness, writes only from your answers, runs `make check` and opens a pull request on the remote you choose.
 
-The Playbook is published from two repositories whose `main` branches stay the same commit. The skill checks that before opening a pull request, fast-forwards the lagging one after a merge from your machine with your own credentials, and stops if they have diverged or one has no `main`. No automation holds a secret in one organisation with write access to the other.
+The Playbook is published from two repositories whose `main` branches stay the same commit. The skill checks that before opening a pull request, fast-forwards the lagging one after a merge from your machine with your own credentials, and stops if they have diverged or one has no `main`. In a clone with more remotes than those two, such as a personal fork, name the two once: `git config playbook.remotes "upstream enterprise"`. No automation holds a secret in one organisation with write access to the other.
 
 ### Without it
 

@@ -44,9 +44,9 @@ To mark a single claim Untried, make the page MDX and put `<Untried source="…"
 
 ## Build and check
 
-`make check` builds the site under a base path, then runs the tests, the same target CI runs. `make dev` serves it. The build fails on a broken internal link or a page that breaks the content model; the tests build fixture sites from `tests/fixtures/` and check what a reader receives.
+`make check` builds the site under a base path, then runs the tests, the same target CI runs. `make dev` serves it. The build fails on a broken internal link or a page that breaks the content model; the tests build fixture sites from `tests/fixtures/` and check what a reader receives, and run the capture skill's remote check against scratch repositories.
 
-- Fixture pages live in `tests/fixtures/` and never in `src/content/docs/`; a test copies them into a build of its own. A new check asserts on built pages, not on the code that builds them.
+- Fixture pages live in `tests/fixtures/` and never in `src/content/docs/`; a test copies them into a build of its own. A new check of the site asserts on built pages, not on the code that builds them.
 - Link to pages with root-relative addresses (`/rules/context/`), never with the base path; the build adds it.
 - Link with Markdown links, or a `LinkCard` or `LinkButton` on its own line with a plain string `href`: the link check sees only those. Raw HTML and frontmatter links get no base path and fail the check.
 - Add a page by adding a file to its section folder; do not edit the sidebar in `astro.config.mjs`.
