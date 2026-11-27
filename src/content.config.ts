@@ -22,7 +22,7 @@ const page = z
 		applyWhen: z.string().trim().min(1),
 		lastReviewed: z.date(),
 		/** Set when the page's advice has not been applied first-hand. */
-		untried: z.object({ source: z.string().trim().min(1), url: z.url().optional() }).optional(),
+		untried: z.object({ source: z.string().trim().min(1), url: z.url({ protocol: /^https?$/ }).optional() }).optional(),
 		pillar: z.enum(pillars).optional(),
 		/** A yes/no question; "yes" means the project already follows the Rule. */
 		selfAssessment: z.string().trim().min(1).optional(),

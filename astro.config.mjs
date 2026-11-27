@@ -28,6 +28,9 @@ export default defineConfig({
 		starlight({
 			title: 'Agentic SDLC Playbook',
 			description: vision,
+			// An open book on three pillars. One colour reads on light and dark; the
+			// same mark is the favicon, public/favicon.svg, Starlight's default path.
+			logo: { src: './src/assets/logo.svg' },
 			// Sections and Rules groups are fixed here; the pages inside them come from
 			// their folders, so adding a page never touches this file.
 			sidebar: [

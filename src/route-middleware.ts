@@ -9,14 +9,21 @@ export const onRequest = defineRouteMiddleware(async ({ locals }) => {
 	// The 404 page is Starlight's, not content.
 	if (entry.id === '404') return;
 	const path = entry.filePath.replace(/^.*?src\/content\/docs\//, '');
-	const { type, pillar, related } = entry.data;
+	const { type, pillar, related, description, applyWhen } = entry.data;
 	const fail = (field: string, message: string) => {
 		throw new Error(`${entry.filePath}: ${field}: ${message}`);
 	};
 
-	// Section intros are the folder `index` pages; every other page is a Concept,
-	// a Rule or a Journey, in the folder of its type (a Rule in its pillar's folder).
-	const isIntro = /(^|\/)index\.mdx?$/.test(path);
+	// Without a description of its own, the apply-when line describes the page in
+	// search results and link previews, instead of the site's tagline.
+	if (!description)
+		for (const { attrs } of locals.starlightRoute.head)
+			if (attrs?.name === 'description' || attrs?.property === 'og:description') attrs.content = applyWhen;
+
+	// Section intros are the `index` pages of the home page and the section and pillar
+	// folders; every other page is a Concept, a Rule or a Journey, in the folder of its
+	// type (a Rule in its pillar's folder).
+	const isIntro = /^((start-here|basics|journeys|rules(\/(context|workflows|tools))?)\/)?index\.mdx?$/.test(path);
 	if (isIntro && type) fail('type', 'A section intro has no content type.');
 	if (!isIntro && !type) fail('type', 'Required: concept, rule or journey.');
 	const folder = { concept: 'basics', journey: 'journeys', rule: `rules/${pillar}` };
@@ -28,5 +35,6 @@ export const onRequest = defineRouteMiddleware(async ({ locals }) => {
 	for (const { id } of related ?? []) {
 		const rule = await getEntry('docs', id);
 		if (rule?.data.type !== 'rule') fail('related', `"${id}" is not a Rule.`);
+		if (rule?.data.draft) fail('related', `"${id}" is a draft, so it is not published.`);
 	}
 });
