@@ -39,6 +39,12 @@ The site publishes the Index at `/llms.txt` under its base path, in the `llms.tx
 
 A page's plain text is its Markdown source under its metadata. A component in an MDX page shows only its `title`, `href` and `description` there, unless `components` in `src/plain-text.ts` gives it a rendering of its own; a component agents need to read gets one.
 
+## Capturing content and skills
+
+- Add or change a Concept, a Rule or a Journey step with the [capture](.agents/skills/capture/SKILL.md) skill; it ends in a pull request.
+- A skill lives in `.agents/skills/<name>/`, with a relative symlink from `.claude/skills/<name>` to `../../.agents/skills/<name>`. On Windows, git needs `core.symlinks` enabled.
+- Write a skill as ordered steps, each ending on a "Done when" the agent can check. State what to do, and point to this file, a template or the code rather than restating it.
+
 ## Vocabulary and decisions
 
 - Use the terms in [GLOSSARY.md](GLOSSARY.md) and avoid the words it lists under _Avoid_.
@@ -46,9 +52,9 @@ A page's plain text is its Markdown source under its metadata. A component in an
 
 ## Build and check
 
-`make check` builds the site under a base path, then runs the tests, the same target CI runs. `make dev` serves it. The build fails on a broken internal link or a page that breaks the content model; the tests build fixture sites from `tests/fixtures/` and check what a reader receives.
+`make check` builds the site under a base path, then runs the tests, the same target CI runs. `make dev` serves it. The build fails on a broken internal link or a page that breaks the content model; the tests build fixture sites from `tests/fixtures/` and check what a reader receives, and run the capture skill's remote check against scratch repositories.
 
-- Fixture pages live in `tests/fixtures/` and never in `src/content/docs/`; a test copies them into a build of its own. A new check asserts on built pages, not on the code that builds them.
+- Fixture pages live in `tests/fixtures/` and never in `src/content/docs/`; a test copies them into a build of its own. A new check of the site asserts on built pages, not on the code that builds them.
 - Link to pages with root-relative addresses (`/rules/context/`), never with the base path; the build adds it.
 - Link with Markdown links, or a `LinkCard` or `LinkButton` on its own line with a plain string `href`: the link check sees only those. Raw HTML and frontmatter links get no base path and fail the check.
 - Add a page by adding a file to its section folder; do not edit the sidebar in `astro.config.mjs`.

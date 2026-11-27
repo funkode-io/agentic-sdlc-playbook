@@ -46,10 +46,20 @@ make check    # install, build the site into dist/, run every check and the test
 
 ## Propose a change
 
+### With the capture skill
+
+Open a coding agent in your clone and ask it to capture your note ("capture: …"). The `capture` skill (`.agents/skills/capture/`, symlinked from `.claude/skills/capture`; on Windows, clone with `-c core.symlinks=true`) looks for a page to extend before creating one, asks you why the advice holds, whether it is Untried and what differs per Harness, writes only from your answers, runs `make check` and opens a pull request on the remote you choose.
+
+The Playbook is published from two repositories whose `main` branches stay the same commit. The skill checks that before opening a pull request, fast-forwards the lagging one after a merge from your machine with your own credentials, and stops if they have diverged or one has no `main`. In a clone with more than one remote, such as one that also has a personal fork, name the two once: `git config playbook.remotes "upstream enterprise"`. No automation holds a secret in one organisation with write access to the other.
+
+### Without it
+
 1. Branch from `main`.
-2. Make the change, holding it against the principles in [AGENTS.md](AGENTS.md).
+2. Copy the page's template from `templates/` into its section folder and write the page, holding it against the principles in [AGENTS.md](AGENTS.md); prefer extending an existing page to adding one.
 3. Run `make check` and make sure it passes.
-4. Open a pull request. Every pull request builds the site and runs the checks; a change is merged only after review.
+4. Open a pull request.
+
+Either way, every pull request builds the site and runs the checks, and a change is merged only after review.
 
 Merges to `main` deploy the site to GitHub Pages wherever the repository's Pages settings deploy from GitHub Actions; elsewhere the site is built and checked but not deployed.
 
