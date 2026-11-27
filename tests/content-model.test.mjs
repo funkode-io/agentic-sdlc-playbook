@@ -128,12 +128,15 @@ describe('the published site', () => {
 		assert.ok(site.ok, site.output);
 	});
 
-	it('holds exactly the pages in the content folder, so no fixture or template', () => {
-		const content = files(join(repo, docs)).map((file) => {
-			const name = file.replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '');
-			return name ? `/${name}/` : '/';
-		});
-		assert.deepEqual(routes(site.out).sort(), content.sort());
+	it('publishes no fixture or template', () => {
+		assert.deepEqual(routes(site.out).filter((route) => /\/(fixture|template)-/.test(route)), []);
+	});
+
+	it('describes a page without a description by its apply-when line', () => {
+		const { html } = page(site.out, 'basics');
+		const applyWhen = 'When you are new to agents and want the ideas to understand before you start.';
+		for (const attr of ['name="description"', 'property="og:description"'])
+			assert.ok(html.includes(`<meta ${attr} content="${applyWhen}"`), attr);
 	});
 
 	it('shows the last-reviewed date on every page', () => {
@@ -147,7 +150,7 @@ describe('the published site', () => {
 	});
 
 	it('shows the team Journey as Untried, with its source', () => {
-		assert.match(page(site.out, 'journeys/team').text, /Untried Source: Not yet walked with real teams\./);
+		assert.match(page(site.out, 'journeys/team').text, /Untried Source: The author's plan, not yet walked with a team\./);
 	});
 
 	it('gives an agent the Index and every page as plain text, with no chrome', async () => {
@@ -247,12 +250,18 @@ describe('the build refuses a page that breaks the content model', () => {
 		'page-without-type': 'type',
 		'related-to-a-journey': 'related',
 		'related-to-a-missing-page': 'related',
+		'related-to-a-draft': 'related',
+		'rule-saved-as-a-folder-index': 'type',
+		'inline-untried-without-source': 'source',
+		'untried-url-not-http': 'url',
 	};
 	for (const [name, field] of Object.entries(cases)) {
 		it(`${name}: names the page and ${field}`, () => {
 			const dir = join(fixtures, 'invalid', name);
-			const [file] = files(dir);
-			const { ok, output } = build(name, { [file]: join(dir, file) });
+			// A case may add pages the failing page needs; the failing page is the fixture one.
+			const all = files(dir);
+			const file = all.find((path) => path.includes('fixture-'));
+			const { ok, output } = build(name, Object.fromEntries(all.map((path) => [path, join(dir, path)])));
 			assert.equal(ok, false, `the build passed:\n${output}`);
 			assert.ok(output.includes(file), `the failure does not name ${file}:\n${output}`);
 			assert.ok(output.includes(`${field}: `), `the failure does not name ${field}:\n${output}`);

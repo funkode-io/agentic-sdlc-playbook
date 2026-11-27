@@ -1,6 +1,6 @@
 ---
 title: Journeys
-applyWhen: When you want to set up a project for agentic coding and need the path for its starting point.
+applyWhen: When you want to set up a project for agentic coding and need the Journey for its starting point.
 lastReviewed: 2026-11-25
 sidebar:
   label: Overview

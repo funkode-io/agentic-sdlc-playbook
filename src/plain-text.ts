@@ -20,8 +20,9 @@ export const plainTextAddress = (route: string) =>
 /** A page's root-relative address, as content links to it. */
 export const route = (page: Page) => (page.id === 'index' ? '/' : `/${page.id}/`);
 
-/** A section intro is a folder's `index` page; the home page is one too. */
-export const isIntro = (page: Page) => /(^|\/)index\.mdx?$/.test(page.filePath ?? '');
+/** A section intro is the `index` page of the home page or of a section or pillar folder. */
+export const isIntro = (page: Page) =>
+	/(^|\/)src\/content\/docs\/((start-here|basics|journeys|rules(\/(context|workflows|tools))?)\/)?index\.mdx?$/.test(page.filePath ?? '');
 
 /** Every page the built site publishes, as Starlight decides it (drafts only in dev). */
 export const publishedPages = () =>
