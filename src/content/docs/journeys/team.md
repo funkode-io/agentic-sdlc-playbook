@@ -5,7 +5,7 @@ applyWhen: When your own project is set up for agentic coding and you want your 
 lastReviewed: 2026-11-25
 startingPoint: A project one developer has set up for agentic coding, and a team that does not work with agents yet.
 untried:
-  source: Not yet walked with real teams.
+  source: The author's plan, not yet walked with a team.
 sidebar:
   order: 4
 ---

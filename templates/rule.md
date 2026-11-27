@@ -23,7 +23,7 @@ selfAssessment: Does the project already follow this advice?
 
 One sentence stating the advice.
 
-- At most six bullets, six words each.
+- At most six bullets, six words.
 - Most important first.
 - Each a consideration to weigh.
 
@@ -33,7 +33,7 @@ Optional depth: why the advice holds, samples, diagrams, under headings of your 
 
 <!--
 To mark a single claim Untried rather than the whole page, rename the file to .mdx,
-add this line after the frontmatter:
+delete this comment (MDX refuses HTML comments), add this line after the frontmatter:
   import Untried from '../../../../components/Untried.astro';
 and place the mark right after the claim:
   The claim. <Untried source="Where it comes from" url="https://example.com/" />
