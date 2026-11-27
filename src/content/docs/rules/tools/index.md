@@ -1,6 +1,7 @@
 ---
 title: Tools
-description: Rules about what the agent runs in and works with.
+applyWhen: When you are looking for advice about what is installed, configured or run.
+lastReviewed: 2026-11-25
 sidebar:
   label: Overview
   order: 0

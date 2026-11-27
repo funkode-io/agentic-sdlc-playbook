@@ -1,6 +1,7 @@
 ---
 title: Rules
-description: Every piece of advice in the Playbook, grouped by pillar.
+applyWhen: When you are looking for a piece of advice and want to find it by pillar.
+lastReviewed: 2026-11-25
 sidebar:
   label: Overview
   order: 0

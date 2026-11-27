@@ -21,7 +21,9 @@ The site has four sections, each a folder under `src/content/docs/`:
 | Journeys | `journeys/` | A step-by-step path per starting point |
 | Rules | `rules/context/`, `rules/workflows/`, `rules/tools/` | One piece of advice per page, in the folder of its pillar |
 
-The home page is `src/content/docs/index.mdx`. The sidebar is generated from the folders: a new page appears in its section without touching any configuration.
+The home page is `src/content/docs/index.mdx`, and each folder's `index.md` introduces its section. The sidebar is generated from the folders: a new page appears in its section without touching any configuration.
+
+Every page carries metadata: an apply-when line, a last-reviewed date, and an Untried mark when the advice is not first-hand; a Rule also names its pillar. Start a new page from its template in `templates/`; [AGENTS.md](AGENTS.md) lists the fields. The build refuses a page with missing or wrong metadata.
 
 Pages are Markdown, and MDX only where a page needs a rich component. Why: [ADR 0001](docs/adr/0001-markdown-source-html-for-humans-plain-text-for-agents.md). Decisions live in `docs/adr/`.
 
@@ -33,10 +35,10 @@ You need Node 24, pnpm (the version is pinned in `package.json`) and make.
 
 ```sh
 make dev      # install, then serve the site at http://localhost:4321 and reload on change
-make check    # install, build the site into dist/ and run every check
+make check    # install, build the site into dist/, run every check and the tests
 ```
 
-`make check` fails when an internal link is broken.
+`make check` fails when an internal link is broken or a page's metadata is missing or wrong.
 
 ## Propose a change
 

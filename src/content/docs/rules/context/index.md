@@ -1,6 +1,7 @@
 ---
 title: Context
-description: Rules about what the agent knows.
+applyWhen: When you are looking for advice about what is in the agent's window.
+lastReviewed: 2026-11-25
 sidebar:
   label: Overview
   order: 0

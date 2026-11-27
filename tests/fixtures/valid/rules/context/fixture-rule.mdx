@@ -1,0 +1,16 @@
+---
+type: rule
+pillar: context
+title: Fixture rule
+applyWhen: When a check needs a Rule with related Rules and an inline Untried claim.
+lastReviewed: 2026-11-25
+selfAssessment: Does the fixture rule build?
+related:
+  - rules/workflows/fixture-untried-rule
+---
+
+import Untried from '../../../../components/Untried.astro';
+
+A first-hand claim.
+
+An inline claim. <Untried source="Fixture inline source" url="https://example.com/inline-source" />

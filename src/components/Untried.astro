@@ -1,0 +1,22 @@
+---
+// The Untried mark with its source. The page title shows it when a whole page is
+// Untried; an MDX page places it right after the single claim it applies to:
+//   The claim. <Untried source="Where it comes from" url="https://…" />
+import { Badge } from '@astrojs/starlight/components';
+
+interface Props {
+	source: string;
+	url?: string | undefined;
+}
+
+const { source, url } = Astro.props;
+// MDX props are not schema-checked, so the mark checks its own, as the schema
+// checks the frontmatter `untried`.
+const fail = (field: string, message: string) => {
+	throw new Error(`${Astro.locals.starlightRoute.entry.filePath}: Untried: ${field}: ${message}`);
+};
+if (typeof source !== 'string' || !source.trim()) fail('source', 'Required on an Untried mark.');
+if (url !== undefined && !/^https?:\/\//.test(url)) fail('url', 'An http or https address.');
+---
+
+<Badge text="Untried" variant="caution" />{' '}<small>Source: {url ? <a href={url}>{source}</a> : source}</small>

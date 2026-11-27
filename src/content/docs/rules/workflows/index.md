@@ -1,6 +1,7 @@
 ---
 title: Workflows
-description: Rules about repeatable processes for doing software work with agents.
+applyWhen: When you are looking for advice about the order in which work with agents happens.
+lastReviewed: 2026-11-25
 sidebar:
   label: Overview
   order: 0

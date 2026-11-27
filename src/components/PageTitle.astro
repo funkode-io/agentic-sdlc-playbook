@@ -1,0 +1,13 @@
+---
+// Starlight's page title, followed by the Untried mark of a page that is Untried
+// as a whole and the starting point of a Journey.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { Aside } from '@astrojs/starlight/components';
+import Untried from './Untried.astro';
+
+const { untried, startingPoint } = Astro.locals.starlightRoute.entry.data;
+---
+
+<Default />
+{untried && <p><Untried {...untried} /></p>}
+{startingPoint && <Aside title="Starting point">{startingPoint}</Aside>}

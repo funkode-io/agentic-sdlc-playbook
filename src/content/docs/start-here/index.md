@@ -1,6 +1,7 @@
 ---
 title: Start here
-description: How the Playbook is organised and where to begin.
+applyWhen: When you want to know how the Playbook is organised and where to begin.
+lastReviewed: 2026-11-25
 sidebar:
   label: Overview
   order: 0

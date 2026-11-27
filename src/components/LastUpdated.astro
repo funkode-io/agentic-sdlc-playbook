@@ -1,0 +1,13 @@
+---
+// Shows the page's last-reviewed date in the footer, where Starlight shows its
+// last-updated date.
+const { lang, entry } = Astro.locals.starlightRoute;
+const { lastReviewed } = entry.data;
+---
+
+{lastReviewed && <p>
+	Last reviewed:{' '}
+	<time datetime={lastReviewed.toISOString().slice(0, 10)}>
+		{lastReviewed.toLocaleDateString(lang, { dateStyle: 'medium', timeZone: 'UTC' })}
+	</time>
+</p>}
