@@ -76,36 +76,44 @@ const plainTextLinks = (markdown: string) =>
 const anyComponent = ({ title, href, description }: Record<string, string>) =>
 	!title ? '' : (href ? `[${title}](${plainTextHref(href)})` : `**${title}**`) + (description ? `: ${description}` : '');
 
-/** A component's opening or self-closing tag, `<Name a="…" b="…" />`, with its attributes. */
-const componentTag = /<([A-Z]\w*)((?:\s+\w+="[^"]*")*)\s*\/?>/g;
-const attribute = /(\w+)="([^"]*)"/g;
+/** A component's opening or self-closing tag, `<Name a="…" b='…' />`, with its attributes. */
+const componentTag = /<([A-Z]\w*)((?:\s+\w+=(?:"[^"]*"|'[^']*'))*)\s*\/?>/g;
+const attribute = /(\w+)=(?:"([^"]*)"|'([^']*)')/g;
 
-/** MDX prose without its code and components: ESM lines go, components show as text. */
+/** A component's children, one tab in from its tags, which MDX does not keep. */
+const componentBlock = /^(\t*)<([A-Z]\w*)(?:\s[^>\n]*)?(?<!\/)>\n([\s\S]*?)\n\1<\/\2>/gm;
+const dedentChildren = (markdown: string): string =>
+	markdown.replace(componentBlock, (block, indent: string, _name, children: string) =>
+		block.replace(children, () => dedentChildren(children.replace(new RegExp(`^${indent}\\t`, 'gm'), indent))));
+
+/** MDX prose shown as text: ESM blocks and comments go, components show as text. */
 async function mdxProse(markdown: string) {
-	markdown = markdown.replace(/^(import|export)\s.*$/gm, '');
+	// ESM only starts a block, and runs to the next blank line.
+	markdown = dedentChildren(markdown
+		.replace(/(^\s*|\n[ \t]*\n)(?:import|export)\s[\s\S]*?(?=\n[ \t]*\n|$)/g, '$1')
+		.replace(/\{\/\*[\s\S]*?\*\/\}/g, ''));
 	const rendered = await Promise.all(
 		[...markdown.matchAll(componentTag)].map(([, name, attrs]) =>
-			(components[name!] ?? anyComponent)(Object.fromEntries([...attrs!.matchAll(attribute)].map(([, k, v]) => [k, v])))));
+			(components[name!] ?? anyComponent)(Object.fromEntries([...attrs!.matchAll(attribute)].map(([, k, d, s]) => [k, d ?? s!])))));
 	let i = 0;
-	return markdown
-		.replace(componentTag, () => rendered[i++]!)
-		// Closing tags go, and children lose the indent under their component.
-		.replace(/<\/[A-Z]\w*>/g, '')
-		.replace(/^\t+/gm, '');
+	return markdown.replace(componentTag, () => rendered[i++]!).replace(/<\/[A-Z]\w*>/g, '');
 }
 
-/** A page's Markdown source as agents read it; fenced code is left as written. */
+/** Fenced code (at any indent) and inline code, which the plain text keeps as written. */
+const code = /^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^[ \t]*\2[ \t]*$|``[^`]*``|`[^`\n]*`/gm;
+
+/** A page's Markdown source as agents read it; code is left as written. */
 async function body(page: Page) {
-	const mdx = page.filePath?.endsWith('.mdx');
-	const parts = (page.body ?? '').split(/(^(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\2[ \t]*$)/m);
-	let out = '';
-	// split() with two groups yields prose, fence, fence marker, prose, …
-	for (let i = 0; i < parts.length; i += 3) {
-		const prose = parts[i]!;
-		const linked = plainTextLinks(prose);
-		out += (mdx ? await mdxProse(linked) : linked) + (parts[i + 1] ?? '');
-	}
-	return out.replace(/\n{3,}/g, '\n\n').trim();
+	const kept: string[] = [];
+	// Code is set aside while the prose around it is rewritten. A fence that is a
+	// component's child sits a tab in, which MDX drops, so the fence drops it too.
+	let text = (page.body ?? '').replace(code, (match, indent?: string) => {
+		kept.push(indent && /^\t+$/.test(indent) ? match.replace(new RegExp(`^${indent}`, 'gm'), '') : match);
+		return `\0${kept.length - 1}\0`;
+	});
+	text = plainTextLinks(text);
+	if (page.filePath?.endsWith('.mdx')) text = await mdxProse(text);
+	return text.replace(/\n{3,}/g, '\n\n').replace(/\0(\d+)\0/g, (_, i) => kept[Number(i)]!).trim();
 }
 
 /** A page as plain Markdown: its title and metadata, then its content. */

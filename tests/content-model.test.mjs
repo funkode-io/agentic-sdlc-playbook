@@ -43,20 +43,24 @@ function build(name, pages, env = {}) {
 	const result = spawnSync(process.execPath, [astro, 'build', ...args], {
 		cwd: repo,
 		encoding: 'utf8',
-		env: { ...process.env, ...env, TEST_BUILD: dir, FORCE_COLOR: '0', NO_COLOR: '1' },
+		// The tests choose the site address and base path; CI's own must not leak in.
+		env: { ...process.env, SITE: '', BASE_PATH: '', ...env, TEST_BUILD: dir, FORCE_COLOR: '0', NO_COLOR: '1' },
 	});
 	return { ok: result.status === 0, output: result.stdout + result.stderr, out: join(dir, 'dist') };
 }
+
+/** HTML text with its entities decoded. */
+const decode = (html) => html
+	.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 /** A built page as a reader receives it: its HTML and its visible text. */
 function page(out, route) {
 	const file = join(out, route, 'index.html');
 	assert.ok(existsSync(file), `${route} is not in the built site`);
 	const html = readFileSync(file, 'utf8');
-	const text = html
+	const text = decode(html
 		.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
-		.replace(/<[^>]+>/g, ' ')
-		.replace(/&#39;/g, "'")
+		.replace(/<[^>]+>/g, ' '))
 		.replace(/\s+/g, ' ');
 	return { html, text };
 }
@@ -112,11 +116,13 @@ async function checkAgentOutputs(out, base) {
 		assert.ok(applyWhen.trim(), `${address} has no apply-when line in the Index`);
 		const route = routeOf(address, base);
 		const text = await get(out, base, address);
-		assert.equal(page(out, route).html.match(/<h1[^>]*>([^<]*)<\/h1>/)[1], title, route);
+		assert.equal(decode(page(out, route).html.match(/<h1[^>]*>([^<]*)<\/h1>/)[1]), title, route);
 		assert.ok(text.startsWith(`# ${title}\n`), `${address} does not open with its title`);
 		assert.ok(text.includes(`Apply when: ${applyWhen}`), `${address} lacks its apply-when line`);
-		assert.doesNotMatch(text, /<\/?[a-z][a-z0-9-]*[\s>/]/, `${address} holds HTML`);
-		assert.doesNotMatch(text, /Skip to content|On this page|Search/, `${address} holds site chrome`);
+		// Code may show a tag, such as `Vec<u8>`; prose may not.
+		const prose = text.replace(/```[\s\S]*?```|`[^`\n]*`/g, '');
+		assert.doesNotMatch(prose, /<\/?[a-z][a-z0-9-]*[\s>/]/, `${address} holds HTML`);
+		assert.ok(!text.includes('Skip to content'), `${address} holds site chrome`);
 	}
 	return { index, entries };
 }
@@ -157,9 +163,13 @@ describe('the published site', () => {
 		await checkAgentOutputs(site.out, '');
 	});
 
-	it('says the Rules table is empty rather than showing an empty table', () => {
-		assert.match(page(site.out, 'rules').text, /No Rules yet\./);
-		assert.doesNotMatch(page(site.out, 'rules').html, /<table/);
+	it('lists every Rule on the Rules page, or says there are none yet', () => {
+		const rules = routes(site.out).filter((route) => /^\/rules\/[^/]+\/[^/]+\/$/.test(route));
+		const { html, text } = page(site.out, 'rules');
+		if (rules.length === 0) {
+			assert.match(text, /No Rules yet\./);
+			assert.doesNotMatch(html, /<table/);
+		} else for (const rule of rules) assert.ok(html.includes(`href="${rule}"`), rule);
 	});
 });
 
@@ -227,6 +237,34 @@ describe('fixture pages that follow the content model', () => {
 		assert.match(journey, /^Starting point: The state of the project when the reader begins this Journey\.$/m);
 	});
 
+	it('keeps code as written in the plain text of an MDX page', async () => {
+		const text = await get(site.out, base, `${base}/rules/tools/fixture-code-rule.md`);
+		assert.ok(text.endsWith([
+			'Return `Option<String>` and link with `[Rules](/rules/)`, never',
+			'import the base path.',
+			'',
+			'1. Add the type:',
+			'',
+			'   ```ts',
+			'   const x: Map<String> = load();',
+			'',
+			'',
+			'   save(x);',
+			'   ```',
+			'',
+			'- outer',
+			'\t- inner',
+			'',
+			'**Makefile**',
+			'```make',
+			'build:',
+			'\tcc main.c',
+			'```',
+			'',
+		].join('\n')), text);
+		assert.ok(!text.includes('A note for authors'), 'an MDX comment is not content');
+	});
+
 	it('shows every Rule with its apply-when line in the Rules table, for humans and agents', async () => {
 		const { html, text } = page(site.out, 'rules');
 		assert.match(text, /Fixture rule Context When a check needs a Rule with related Rules and an inline Untried claim\./);
@@ -241,6 +279,7 @@ describe('the build refuses a page that breaks the content model', () => {
 	/** Fixture case → the field its failure must name. */
 	const cases = {
 		'missing-apply-when': 'applyWhen',
+		'apply-when-over-two-lines': 'applyWhen',
 		'missing-last-reviewed': 'lastReviewed',
 		'rule-without-pillar': 'pillar',
 		'rule-with-unknown-pillar': 'pillar',

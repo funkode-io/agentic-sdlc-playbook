@@ -1,0 +1,33 @@
+---
+type: rule
+pillar: tools
+title: Fixture code rule
+applyWhen: When a check needs an MDX Rule that shows code.
+lastReviewed: 2026-11-25
+---
+
+import { Card } from '@astrojs/starlight/components';
+
+{/* A note for authors, not for readers. */}
+
+Return `Option<String>` and link with `[Rules](/rules/)`, never
+import the base path.
+
+1. Add the type:
+
+   ```ts
+   const x: Map<String> = load();
+
+
+   save(x);
+   ```
+
+- outer
+	- inner
+
+<Card title="Makefile">
+	```make
+	build:
+		cc main.c
+	```
+</Card>

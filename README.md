@@ -21,7 +21,7 @@ The site has four sections, each a folder under `src/content/docs/`:
 | Journeys | `journeys/` | A step-by-step path per starting point |
 | Rules | `rules/context/`, `rules/workflows/`, `rules/tools/` | One piece of advice per page, in the folder of its pillar |
 
-The home page is `src/content/docs/index.mdx`, and each folder's `index.md` introduces its section. The sidebar is generated from the folders: a new page appears in its section without touching any configuration.
+The home page is `src/content/docs/index.mdx`, and each folder's `index.md` (or `index.mdx`, where it needs a component) introduces its section. The sidebar is generated from the folders: a new page appears in its section without touching any configuration.
 
 Every page carries metadata: an apply-when line, a last-reviewed date, and an Untried mark when the advice is not first-hand; a Rule also names its pillar. Start a new page from its template in `templates/`; [AGENTS.md](AGENTS.md) lists the fields. The build refuses a page with missing or wrong metadata.
 
