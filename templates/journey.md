@@ -2,7 +2,9 @@
 type: journey
 # Save the file in src/content/docs/journeys/.
 title: The starting point in a few words
-applyWhen: When the reader's project is at this starting point, in one sentence.
+# One sentence naming the project's or task's situation, which an agent can match as
+# well as a person: "When the project has no instruction file", not how the reader feels.
+applyWhen: When the project is at this Journey's starting point.
 # The day someone last checked that the page still holds.
 lastReviewed: 2026-11-25
 # The state of the reader's project when they begin: new, existing without context,

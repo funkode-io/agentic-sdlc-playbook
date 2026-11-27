@@ -29,11 +29,13 @@ Only three content types are published: a Concept in `basics/`, a Rule in `rules
 | `related` | Rule | optional list of other Rules by id, `rules/workflows/some-rule` |
 | `startingPoint` | Journey | required: the state of the project when the reader begins |
 
+Write `applyWhen` as one sentence naming the project's or task's situation ("When the project has no instruction file"), not the reader's feelings: it is the page's line in the Index, which agents match against their task.
+
 To mark a single claim Untried, make the page MDX and put `<Untried source="…" url="…" />` right after the claim; the Rule template shows how. The build fails on a page that breaks the model, naming the page and the field: the schema is in `src/content.config.ts`, and the checks that need a page's folder are in `src/route-middleware.ts`.
 
 ## Index and plain text
 
-The site publishes the Index at `/llms.txt` under its base path, in the `llms.txt` convention: every published page once, with its apply-when line and the address of its plain text. A page's plain text is at its own address with `.md` in place of the trailing slash (`/rules/context/foo/` → `/rules/context/foo.md`; the home page is `/index.md`). Both, and the Rules table on `/rules/`, are generated from page metadata by `src/plain-text.ts` and `src/pages/`; never write them by hand.
+The site publishes the Index at `/llms.txt` under its base path, in the `llms.txt` convention: what an agent does first, then every published Concept, Journey and Rule once, grouped by type and a Rule by pillar, with its apply-when line and the address of its plain text. Section intros are left out of the Index; their plain text is published like any page's. A page's plain text is at its own address with `.md` in place of the trailing slash (`/rules/context/foo/` → `/rules/context/foo.md`; the home page is `/index.md`). Both, and the Rules table on `/rules/`, are generated from page metadata by `src/plain-text.ts` and `src/pages/`; never write them by hand.
 
 A page's plain text is its Markdown source under its metadata. A component in an MDX page shows only its `title`, `href` and `description` there, unless `components` in `src/plain-text.ts` gives it a rendering of its own; a component agents need to read gets one.
 

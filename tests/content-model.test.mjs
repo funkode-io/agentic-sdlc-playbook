@@ -100,25 +100,40 @@ const routeOf = (address, base) => {
 	return path === '/index/' ? '/' : path;
 };
 
+/** The home page and the section and pillar overviews: the Index leaves them out. */
+const intros = ['/', '/start-here/', '/basics/', '/journeys/', '/rules/', '/rules/context/', '/rules/workflows/', '/rules/tools/'];
+
+/** The Index's opening tasks, one per group the Index has: `Setting up a project?`. */
+const indexTasks = (index) => [...index.matchAll(/^- ([^[].*?\?)/gm)].map(([, task]) => task);
+
+/** The Index's group headings, in order. */
+const indexGroups = (index) => [...index.matchAll(/^## (.+)$/gm)].map(([, heading]) => heading);
+
 /**
- * Checks what an agent receives from a built site: it fetches the Index, then every
- * page's plain text from the address the Index gives.
+ * Checks what an agent receives from a built site: the Index, which lists every
+ * Concept, Journey and Rule, and every page's plain text, section intros included.
  */
 async function checkAgentOutputs(out, base) {
 	const index = await get(out, base, `${base}/llms.txt`);
-	assert.match(index, /^# .+\n\n> .+/, 'the Index opens with the llms.txt title and summary');
+	assert.match(index, /^# .+\n\n> .+\n\n.+\n\n- .+\?/, 'the Index opens with its title and summary, then what to do first');
 	const entries = indexEntries(index);
-	const listed = entries.map(({ address }) => routeOf(address, base));
-	assert.deepEqual([...listed].sort(), routes(out).sort(), 'the Index lists every page exactly once');
+	const content = routes(out).filter((route) => !intros.includes(route));
+	assert.deepEqual(entries.map(({ address }) => routeOf(address, base)).sort(), content.sort(),
+		'the Index lists every Concept, Journey and Rule exactly once, and no section intro');
+	const listed = new Map(entries.map((entry) => [routeOf(entry.address, base), entry]));
 
-	for (const { title, address, applyWhen } of entries) {
-		assert.ok(address.startsWith(`${base}/`), `${address} does not honour the base path`);
-		assert.ok(applyWhen.trim(), `${address} has no apply-when line in the Index`);
-		const route = routeOf(address, base);
+	for (const route of routes(out)) {
+		const address = `${base}${route === '/' ? '/index' : route.slice(0, -1)}.md`;
+		const title = decode(page(out, route).html.match(/<h1[^>]*>([^<]*)<\/h1>/)[1]);
 		const text = await get(out, base, address);
-		assert.equal(decode(page(out, route).html.match(/<h1[^>]*>([^<]*)<\/h1>/)[1]), title, route);
 		assert.ok(text.startsWith(`# ${title}\n`), `${address} does not open with its title`);
-		assert.ok(text.includes(`Apply when: ${applyWhen}`), `${address} lacks its apply-when line`);
+		const entry = listed.get(route);
+		if (entry) {
+			assert.equal(entry.title, title, route);
+			assert.ok(entry.address.startsWith(`${base}/`), `${entry.address} does not honour the base path`);
+			assert.ok(entry.applyWhen.trim(), `${address} has no apply-when line in the Index`);
+			assert.ok(text.includes(`Apply when: ${entry.applyWhen}`), `${address} lacks its apply-when line`);
+		}
 		// Code may show a tag, such as `Vec<u8>`; prose may not.
 		const prose = text.replace(/```[\s\S]*?```|`[^`\n]*`/g, '');
 		assert.doesNotMatch(prose, /<\/?[a-z][a-z0-9-]*[\s>/]/, `${address} holds HTML`);
@@ -160,7 +175,9 @@ describe('the published site', () => {
 	});
 
 	it('gives an agent the Index and every page as plain text, with no chrome', async () => {
-		await checkAgentOutputs(site.out, '');
+		const { index } = await checkAgentOutputs(site.out, '');
+		assert.deepEqual(indexGroups(index), ['Journeys'], 'a group with no page is left out');
+		assert.deepEqual(indexTasks(index), ['Setting up a project for agentic coding?'], 'a task with no page to fetch is left out');
 	});
 
 	it('lists every Rule on the Rules page, or says there are none yet', () => {
@@ -217,7 +234,9 @@ describe('fixture pages that follow the content model', () => {
 	});
 
 	it('lists added pages in the Index under the base path, each as plain text', async () => {
-		const { entries } = await checkAgentOutputs(site.out, base);
+		const { index, entries } = await checkAgentOutputs(site.out, base);
+		assert.deepEqual(indexGroups(index), ['Basics', 'Journeys', 'Rules: Context', 'Rules: Workflows', 'Rules: Tools']);
+		assert.equal(indexTasks(index).length, 3, 'a task for each of Journeys, Rules and Basics');
 		assert.deepEqual(entries.find(({ title }) => title === 'Fixture rule'), {
 			title: 'Fixture rule',
 			address: `${base}/rules/context/fixture-rule.md`,
