@@ -42,10 +42,13 @@ a=$(main_of "$1") || { s=$?; echo "$a"; exit "$s"; }
 b=$(main_of "$2") || { s=$?; echo "$b"; exit "$s"; }
 if [ "$a" = "$b" ]; then echo "level $a"; exit 0; fi
 
-# merge-base exits 1 for "no" and another status when it cannot tell, as in a shallow clone.
+# A shallow clone misses the history that shows one main contains the other.
+[ "$(git rev-parse --is-shallow-repository)" = false ] ||
+	{ echo "stop: cannot compare $a and $b in a shallow clone; run git fetch --unshallow"; exit 2; }
+# merge-base exits 1 for "no" and another status when it cannot tell.
 contains() {
 	git merge-base --is-ancestor "$1" "$2" && return 0 || s=$?
-	[ "$s" -eq 1 ] || { echo "stop: cannot compare $a and $b; a shallow clone needs git fetch --unshallow"; exit 2; }
+	[ "$s" -eq 1 ] || { echo "stop: cannot compare $a and $b"; exit 2; }
 	return 1
 }
 if contains "$a" "$b"; then behind=$1 ahead=$2 commit=$b

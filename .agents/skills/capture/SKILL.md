@@ -29,7 +29,7 @@ Done when every page found has been read and the author has chosen.
 
 - **Concept** (`basics/`): explains one idea and gives no advice.
 - **Rule** (`rules/<pillar>/`): one piece of advice. Pick its pillar with the tie-break at the top of [templates/rule.md](../../../templates/rule.md).
-- **Journey step**: one line in a Journey, linking to its Rule. A step exists only once its Rule does: when the Rule is missing, capture the Rule first and add the step after it.
+- **Journey step**: a line in a Journey, as [templates/journey.md](../../../templates/journey.md) shows. When its Rule is missing, capture the Rule first and add the step after it.
 
 A note that holds several pieces of advice is several Rules; ask which to capture first and take one per pull request.
 
@@ -66,7 +66,7 @@ The template's comments explain each field; remove them from the page.
 
 - `applyWhen`: one sentence, starting "When", naming the reader's situation.
 - `lastReviewed`: today's date, on a changed page too.
-- For a Rule, propose a `selfAssessment` question that "yes" answers when the project follows the Rule, and `related` Rules found in step 2's search; the author keeps or drops each.
+- For a Rule, propose a `selfAssessment` question and `related` Rules found in step 2's search; the author keeps or drops each.
 
 Run `make check`.
 
@@ -76,7 +76,7 @@ Done when it passes with no metadata edited by the author.
 
 1. Run the [remote check](#remote-check) again; go on only on `level`.
 2. Commit on the capture branch, with a message naming the page and what changed.
-3. Ask the author which remote to open the pull request on, push the branch there and open it against `main`: `gh pr create --repo <owner>/<repo> --base main`, where `<owner>/<repo>` is the repository that remote's address names (`git remote get-url <remote>`). The body states the note's subject, the type and pillar, the six results and what is Untried.
+3. Ask the author which remote to open the pull request on, push the branch there and open it against `main`: `gh pr create --repo <host>/<owner>/<repo> --base main`, taking the host, owner and repository from that remote's address (`git remote get-url <remote>`). The body states the note's subject, the type and pillar, the six results and what is Untried.
 
 Done when the author has the pull request's address.
 

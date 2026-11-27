@@ -125,6 +125,21 @@ describe('the remote check', () => {
 		assert.deepEqual(level(), { status: 0, line: `level ${head}` });
 	});
 
+	it('stops in a shallow clone, which cannot tell lagging from diverged', () => {
+		commit('first');
+		git('push', '--quiet', 'two', 'main');
+		commit('second');
+		commit('third');
+		git('push', '--quiet', 'one', 'main');
+		run('git', ['clone', '--quiet', '--depth', '1', '--branch', 'main', `file://${join(dir, 'one')}`, 'shallow'], dir);
+		const shallow = join(dir, 'shallow');
+		run('git', ['remote', 'add', 'two', `file://${join(dir, 'two')}`], shallow);
+		run('git', ['config', 'playbook.remotes', 'origin two'], shallow);
+		const result = run('sh', [script], shallow);
+		assert.equal(result.status, 2, result.stdout);
+		assert.match(result.stdout, /^stop: cannot compare .* in a shallow clone/);
+	});
+
 	it('stops when --sync is refused, and prints why', () => {
 		commit('first');
 		git('push', '--quiet', 'two', 'main');
