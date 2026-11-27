@@ -158,6 +158,7 @@ describe('the build refuses a page that breaks the content model', () => {
 		'related-to-a-draft': 'related',
 		'rule-saved-as-a-folder-index': 'type',
 		'inline-untried-without-source': 'source',
+		'inline-untried-in-markdown': 'Untried',
 		'untried-url-not-http': 'url',
 	};
 	for (const [name, field] of Object.entries(cases)) {
