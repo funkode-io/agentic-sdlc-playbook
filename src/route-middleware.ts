@@ -35,6 +35,12 @@ export const onRequest = defineRouteMiddleware(async ({ locals }) => {
 	for (const { id } of related ?? []) {
 		const rule = await getEntry('docs', id);
 		if (rule?.data.type !== 'rule') fail('related', `"${id}" is not a Rule.`);
-		if (rule?.data.draft) fail('related', `"${id}" is a draft, so it is not published.`);
+		// A draft may relate to another draft: neither is published.
+		if (rule?.data.draft && !entry.data.draft) fail('related', `"${id}" is a draft, so it is not published.`);
 	}
+
+	// Plain Markdown drops an inline Untried mark without a trace; only MDX renders it.
+	// Code samples and HTML comments (the Rule template has one) may still show it.
+	const prose = (entry.body ?? '').replace(/<!--[\s\S]*?-->|```[\s\S]*?```|`[^`\n]*`/g, '');
+	if (!path.endsWith('.mdx') && /<Untried\b/.test(prose)) fail('Untried', 'An inline mark only renders in a page saved as .mdx.');
 });

@@ -7,12 +7,14 @@ import { getEntries } from 'astro:content';
 const { entry } = Astro.locals.starlightRoute;
 const related = await getEntries(entry.data.related ?? []);
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+// LinkCard renders its title and description as HTML; frontmatter is plain text.
+const text = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 ---
 
 <Default>
 	<slot />
 	{related.length > 0 && <>
 		<h2 id="related-rules">Related Rules</h2>
-		{related.map((rule) => <LinkCard title={rule.data.title} description={rule.data.applyWhen} href={`${base}/${rule.id}/`} />)}
+		{related.map((rule) => <LinkCard title={text(rule.data.title)} description={text(rule.data.applyWhen)}href={`${base}/${rule.id}/`} />)}
 	</>}
 </Default>
