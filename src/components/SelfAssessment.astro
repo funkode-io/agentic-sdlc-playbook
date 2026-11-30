@@ -6,10 +6,9 @@
 //
 // Starlight has no form or button component, so the markup and its script are
 // custom and kept to this one component.
-import { noQuestions, plainTextAddress, questions, route } from '../plain-text';
+import { noQuestions, pageHref, plainTextAddress, questions, route } from '../plain-text';
 
 const all = await questions();
-const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const instruction =
 	'Work through these gaps in this project, one at a time: read the Rule at each address, check the project against it, and apply it where the project falls short.';
 ---
@@ -18,11 +17,11 @@ const instruction =
 	{all.map((rule) => <fieldset data-title={rule.data.title} data-address={plainTextAddress(route(rule))}>
 		<legend>{rule.data.selfAssessment}</legend>
 		<div>
-			{['yes', 'no', 'not sure'].map((answer) => <label>
-				<input type="radio" name={rule.id} value={answer} /> {answer[0]!.toUpperCase() + answer.slice(1)}
+			{['Yes', 'No', 'Not sure'].map((answer) => <label>
+				<input type="radio" name={rule.id} value={answer.toLowerCase()} /> {answer}
 			</label>)}
 		</div>
-		<p>Rule: <a href={`${base}/${rule.id}/`}>{rule.data.title}</a></p>
+		<p>Rule: <a href={pageHref(rule)}>{rule.data.title}</a></p>
 	</fieldset>)}
 	<p><button type="button">Copy as Markdown</button> <span role="status"></span></p>
 </form>}
@@ -30,21 +29,25 @@ const instruction =
 <script>
 	const form = document.querySelector<HTMLFormElement>('form.self-assessment');
 	const key = 'playbook-self-assessment';
-	/** Storage can be missing or refuse access; the page then works without it. */
+	/** Storage can be missing, refuse access or hold something else; the page then works without it. */
 	const load = (): Record<string, string> => {
-		try { return JSON.parse(localStorage.getItem(key) ?? '{}'); } catch { return {}; }
+		try {
+			const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+			return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+		} catch { return {}; }
 	};
 
 	if (form) {
-		const answers = load();
-		for (const [rule, answer] of Object.entries(answers)) {
-			const input = [...form.querySelectorAll<HTMLInputElement>('input')].find((i) => i.name === rule && i.value === answer);
-			if (input) input.checked = true;
+		// Nothing is sent anywhere: pressing Enter on an answer must not submit the form.
+		form.addEventListener('submit', (event) => event.preventDefault());
+		for (const [rule, answer] of Object.entries(load())) {
+			const radios = form.elements.namedItem(rule);
+			if (radios instanceof RadioNodeList) radios.value = String(answer);
 		}
 		form.addEventListener('change', ({ target }) => {
 			const { name, value } = target as HTMLInputElement;
-			answers[name] = value;
-			try { localStorage.setItem(key, JSON.stringify(answers)); } catch {}
+			// Read at save time, so an answer given in another tab is kept.
+			try { localStorage.setItem(key, JSON.stringify({ ...load(), [name]: value })); } catch {}
 		});
 
 		const status = form.querySelector('[role="status"]')!;
@@ -64,7 +67,7 @@ const instruction =
 			}
 			try {
 				await navigator.clipboard.writeText(`${form.dataset.instruction}\n\n${gaps.join('\n')}\n`);
-				status.textContent = `Copied ${gaps.length} ${gaps.length === 1 ? 'gap' : 'gaps'}.`;
+				status.textContent = 'Copied the gaps.';
 			} catch {
 				status.textContent = 'The browser refused to copy.';
 			}

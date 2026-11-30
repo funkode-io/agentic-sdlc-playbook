@@ -3,10 +3,7 @@
 // page and the field.
 import { defineRouteMiddleware } from '@astrojs/starlight/route-data';
 import { getEntry } from 'astro:content';
-import { isIntro as isSectionIntro } from './plain-text';
-
-/** Pages whose body is generated from other pages' metadata, by id. Adding one is a code change. */
-const generatedPages = new Set(['rules/self-assessment']);
+import { generatedPages, isIntro as isSectionIntro } from './plain-text';
 
 export const onRequest = defineRouteMiddleware(async ({ locals }) => {
 	const { entry } = locals.starlightRoute;
@@ -28,7 +25,7 @@ export const onRequest = defineRouteMiddleware(async ({ locals }) => {
 	// and pillar folders, and generated pages are built from other pages' metadata;
 	// neither is content. Every other page is a Concept, a Rule or a Journey, in the
 	// folder of its type (a Rule in its pillar's folder).
-	const noType = isSectionIntro(entry) ? 'A section intro' : generatedPages.has(entry.id) ? 'A generated page' : undefined;
+	const noType = isSectionIntro(entry) ? 'A section intro' : Object.hasOwn(generatedPages, entry.id) ? 'A generated page' : undefined;
 	if (noType && type) fail('type', `${noType} has no content type.`);
 	if (!noType && !type) fail('type', 'Required: concept, rule or journey.');
 	const folder = { concept: 'basics', journey: 'journeys', rule: `rules/${pillar}` };

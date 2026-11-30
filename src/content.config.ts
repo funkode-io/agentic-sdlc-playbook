@@ -25,7 +25,7 @@ const page = z
 		untried: z.object({ source: z.string().trim().min(1), url: z.url({ protocol: /^https?$/ }).optional() }).optional(),
 		pillar: z.enum(pillars).optional(),
 		/** A yes/no question; "yes" means the project already follows the Rule. */
-		selfAssessment: z.string().trim().min(1).optional(),
+		selfAssessment: z.string().trim().min(1).regex(/^[^\n]*$/, 'One line: it is one item in the plain text and the brief.').optional(),
 		/** Other Rules, by id: their path under `src/content/docs/` without the extension. */
 		related: z.array(reference('docs')).optional(),
 		/** The state of the reader's project when they begin the Journey. */

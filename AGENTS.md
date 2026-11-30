@@ -17,7 +17,7 @@ Never invent a Concept, a Rule or a Journey step to fill space.
 
 ## Content model
 
-Only three content types are published: a Concept in `basics/`, a Rule in `rules/<pillar>/` and a Journey in `journeys/`. Start every page from its template, [templates/concept.md](templates/concept.md), [templates/rule.md](templates/rule.md) or [templates/journey.md](templates/journey.md); the comments in each explain its fields and body shape. A section or pillar folder's `index.md` or `index.mdx` (and the home page) is a section intro: it introduces the section, is not content and sets no `type`. The self-assessment, `rules/self-assessment.mdx`, is a generated page: its questions come from the Rules' `selfAssessment`, it is not content and sets no `type`; generated pages are listed by id in `src/route-middleware.ts`.
+Only three content types are published: a Concept in `basics/`, a Rule in `rules/<pillar>/` and a Journey in `journeys/`. Start every page from its template, [templates/concept.md](templates/concept.md), [templates/rule.md](templates/rule.md) or [templates/journey.md](templates/journey.md); the comments in each explain its fields and body shape. A section or pillar folder's `index.md` or `index.mdx` (and the home page) is a section intro: it introduces the section, is not content and sets no `type`. The self-assessment, `rules/self-assessment.mdx`, is a generated page: its questions come from the Rules' `selfAssessment`, it is not content and sets no `type`; generated pages are declared by id, with their Index task, in `src/plain-text.ts`.
 
 | Field | On | Value |
 |---|---|---|

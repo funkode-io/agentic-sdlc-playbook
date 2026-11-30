@@ -32,7 +32,8 @@ export default defineConfig({
 			// same mark is the favicon, public/favicon.svg, Starlight's default path.
 			logo: { src: './src/assets/logo.svg' },
 			// Sections and Rules groups are fixed here; the pages inside them come from
-			// their folders, so adding a page never touches this file.
+			// their folders, so adding a page never touches this file. Only a generated
+			// page (`generatedPages` in src/plain-text.ts) is listed here by hand.
 			sidebar: [
 				folder('Start here', 'start-here'),
 				folder('Basics', 'basics'),

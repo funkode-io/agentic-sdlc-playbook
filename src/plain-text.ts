@@ -20,6 +20,9 @@ export const plainTextAddress = (route: string) =>
 /** A page's root-relative address, as content links to it. */
 export const route = (page: Page) => (page.id === 'index' ? '/' : `/${page.id}/`);
 
+/** A page's address in the built site, under the base path, for a link in a component. */
+export const pageHref = (page: Page) => `${import.meta.env.BASE_URL.replace(/\/$/, '')}${route(page)}`;
+
 /** A section intro is the home page's or a section or pillar folder's `index.md` or `index.mdx`. */
 export const isIntro = (page: Page) =>
 	/(^|\/)src\/content\/docs\/((start-here|basics|journeys|rules(\/(context|workflows|tools))?)\/)?index\.mdx?$/.test(page.filePath ?? '');
@@ -43,6 +46,22 @@ export const questions = async () => (await rules()).filter((rule) => rule.data.
 
 /** What the self-assessment says while no Rule declares a question. */
 export const noQuestions = 'No Rule declares a self-assessment question yet.';
+
+/** What the Index knows when it picks its opening tasks. */
+export type IndexSite = { groups: string[]; questions: number };
+
+/**
+ * Pages built from other pages' metadata, by id: not content, so they set no type
+ * and no Index group lists them. Each has a task line in the Index, shown when the
+ * page has something to show. Adding one is a code change here, and a sidebar entry
+ * in `astro.config.mjs`.
+ */
+export const generatedPages: Record<string, { task: string; shown: (site: IndexSite) => boolean }> = {
+	'rules/self-assessment': {
+		task: `- Checking a project against the Rules? Fetch the [self-assessment](${plainTextAddress('/rules/self-assessment/')}), answer each question for the project, then fetch the Rule behind every gap: each answer of no or not sure.`,
+		shown: ({ questions }) => questions > 0,
+	},
+};
 
 /** A Markdown list item linking to a page's plain text, with its apply-when line. */
 export const indexLine = (page: Page) =>
