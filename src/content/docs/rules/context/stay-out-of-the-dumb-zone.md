@@ -1,8 +1,8 @@
 ---
 type: rule
 pillar: context
-title: Stay out of the dumb zone
-applyWhen: When an agent session runs long, or the agent starts ignoring its instructions.
+title: Avoid the dumb zone
+applyWhen: When sessions run long or outputs drift.
 lastReviewed: 2026-11-30
 selfAssessment: Do you compact or start a fresh session before the agent's work degrades?
 ---
