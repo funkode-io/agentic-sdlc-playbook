@@ -11,7 +11,7 @@ Hold every change to content against these six:
 3. **Sentence, then 6 by 6, then depth:** at most six bullets, at most six words each.
 4. **Any stack, any Harness.**
 5. **Link, don't teach.**
-6. **No project, product or company named.**
+6. **No project or company named; a product only as a mention.**
 
 Never invent a Concept, a Rule or a Journey step to fill space.
 
