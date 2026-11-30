@@ -6,7 +6,6 @@ applyWhen: When an agent session runs long, or the agent starts ignoring its ins
 lastReviewed: 2026-11-30
 selfAssessment: Do you compact or start a fresh session before the agent's work degrades?
 ---
-import Untried from '../../../../components/Untried.astro';
 
 As the agent's context fills, its work degrades: keep each session small enough to stay out of the dumb zone.
 
@@ -21,7 +20,7 @@ As the agent's context fills, its work degrades: keep each session small enough 
 
 The drop is subtle. The agent starts doing things you did not ask for, or forgets a rule it followed earlier in the session. Nothing fails, so most developers never notice the cause.
 
-A bigger window does not move the zone: on a model with a million tokens, a hundred thousand is a tenth of it. Practitioners report the dumb zone starting around 100,000 tokens, and further out on the largest models. <Untried source="Context engineering with Dex Horthy, The Pragmatic Engineer, July 2026" url="https://newsletter.pragmaticengineer.com/p/context-engineering-with-dex-horthy" /> Take any figure as a reference, not a limit: it moves with every model.
+A bigger window does not move the zone: on a model with a million tokens, a hundred thousand is a tenth of it. In practice the dumb zone starts around 100,000 tokens. Take the figure as a reference, not a limit: it moves with every model.
 
 ## Read more
 
