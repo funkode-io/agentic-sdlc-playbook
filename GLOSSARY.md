@@ -56,6 +56,10 @@ _Avoid_: Audit, maturity score
 A Rule whose self-assessment question the reader answered no or not sure; the brief the self-assessment copies lists only gaps.
 _Avoid_: Failure, finding, weakness
 
+**Dumb zone**:
+The stretch of a session, once its context has filled past a point, where the agent's work degrades: it does what nobody asked or forgets its rules.
+_Avoid_: Context limit, full context
+
 **Untried**:
 The mark on advice we read or heard but have not yet applied ourselves; unmarked advice is first-hand.
 _Avoid_: Reported, unverified, experimental, evidence level
