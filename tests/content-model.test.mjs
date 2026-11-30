@@ -350,6 +350,15 @@ describe('fixture pages that follow the content model', () => {
 		assert.ok(rules.includes(`| [Fixture rule](${base}/rules/context/fixture-rule.md) | Context | When a check needs a Rule with related Rules and an inline Untried claim. |`));
 	});
 
+	it('lists a pillar\'s own Rules on its overview, for humans and agents', async () => {
+		const [table] = page(site.out, 'rules/context').html.match(/<table[\s\S]*?<\/table>/);
+		assert.ok(table.includes(`<a href="${base}/rules/context/fixture-rule/">Fixture rule</a>`));
+		assert.doesNotMatch(table, /Fixture untried rule|<th>Pillar/, 'a Rule of another pillar is not listed, nor the pillar');
+		const context = await get(site.out, base, `${base}/rules/context.md`);
+		assert.ok(context.includes(`| [Fixture rule](${base}/rules/context/fixture-rule.md) | When a check needs a Rule with related Rules and an inline Untried claim. |`));
+		assert.doesNotMatch(context, /fixture-untried-rule/);
+	});
+
 	/** Every fixture Rule that declares a question, by id. */
 	const questions = {
 		'rules/context/fixture-rule': { title: 'Fixture rule', question: 'Does the fixture rule build?' },

@@ -83,15 +83,17 @@ export const pillarName = (rule: Page) => rule.data.pillar![0]!.toUpperCase() + 
  */
 const components: Record<string, (attrs: Record<string, string>) => Promise<string> | string> = {
 	Untried: ({ source, url }) => `_(Untried. Source: ${url ? `[${source}](${url})` : source})_`,
-	RulesTable: async () => {
-		const all = await rules();
+	RulesTable: async ({ pillar }) => {
+		const all = (await rules()).filter((rule) => !pillar || rule.data.pillar === pillar);
 		if (all.length === 0) return 'No Rules yet.';
-		return [
-			'| Rule | Pillar | Apply when |',
-			'|---|---|---|',
-			...all.map((rule) =>
-				`| [${rule.data.title.replaceAll('|', '\\|')}](${plainTextAddress(route(rule))}) | ${pillarName(rule)} | ${rule.data.applyWhen.replaceAll('|', '\\|')} |`),
-		].join('\n');
+		const cells = (...values: string[]) => `| ${values.join(' | ')} |`;
+		const row = (rule: Page) => [
+			`[${rule.data.title.replaceAll('|', '\\|')}](${plainTextAddress(route(rule))})`,
+			...(pillar ? [] : [pillarName(rule)]),
+			rule.data.applyWhen.replaceAll('|', '\\|'),
+		];
+		const head = pillar ? ['Rule', 'Apply when'] : ['Rule', 'Pillar', 'Apply when'];
+		return [cells(...head), cells(...head.map(() => '---')), ...all.map((rule) => cells(...row(rule)))].join('\n');
 	},
 	SelfAssessment: async () => {
 		const all = await questions();
