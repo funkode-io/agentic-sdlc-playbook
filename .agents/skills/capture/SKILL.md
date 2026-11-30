@@ -56,7 +56,7 @@ Copy the type's template from `templates/` to the chosen file, or open the page 
 3. **Sentence, then 6 by 6, then depth:** a Rule keeps the body shape of `templates/rule.md`; count the words of every bullet.
 4. **Any stack, any Harness:** the advice holds on any language and stack; what one Harness needs lives only in its Harness note.
 5. **Link, don't teach:** what a source already explains is a link with a "read this if…" clause, not a summary of it.
-6. **No project, product or company named:** no project, product, company, client or colleague, including those in the author's note. The only names are a Harness in its own Harness note, and the source of an Untried mark or a read-more link.
+6. **No project or company named; a product only as a mention:** no project, company, client or colleague, including those in the author's note. The advice holds without any one product: the title, the apply-when line, the opening sentence and the bullets name none. A product is named only where the page needs it as evidence or an example: a Harness in its own Harness note, the product a measurement was made on, and the source of an Untried mark or a read-more link.
 
 Done when all six pass and every sentence traces to the note or an answer; cut any sentence that does not.
 
