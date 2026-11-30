@@ -6,7 +6,9 @@ type: rule
 # src/content/docs/rules/<pillar>/.
 pillar: context
 title: The advice in a few words
-applyWhen: When the reader is in the situation this Rule is for, in one sentence.
+# One sentence naming the project's or task's situation, which an agent can match as
+# well as a person: "When the project has no instruction file", not how the reader feels.
+applyWhen: When the project or the task is in the situation this Rule is for.
 # The day someone last checked that the page still holds.
 lastReviewed: 2026-11-25
 # Optional. A yes/no question; "yes" means the project already follows this Rule.

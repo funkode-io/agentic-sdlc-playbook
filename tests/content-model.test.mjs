@@ -5,7 +5,8 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { join, relative } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -42,20 +43,24 @@ function build(name, pages, env = {}) {
 	const result = spawnSync(process.execPath, [astro, 'build', ...args], {
 		cwd: repo,
 		encoding: 'utf8',
-		env: { ...process.env, ...env, TEST_BUILD: dir, FORCE_COLOR: '0', NO_COLOR: '1' },
+		// The tests choose the site address and base path; CI's own must not leak in.
+		env: { ...process.env, SITE: '', BASE_PATH: '', ...env, TEST_BUILD: dir, FORCE_COLOR: '0', NO_COLOR: '1' },
 	});
 	return { ok: result.status === 0, output: result.stdout + result.stderr, out: join(dir, 'dist') };
 }
+
+/** HTML text with its entities decoded. */
+const decode = (html) => html
+	.replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 /** A built page as a reader receives it: its HTML and its visible text. */
 function page(out, route) {
 	const file = join(out, route, 'index.html');
 	assert.ok(existsSync(file), `${route} is not in the built site`);
 	const html = readFileSync(file, 'utf8');
-	const text = html
+	const text = decode(html
 		.replace(/<(script|style)[\s\S]*?<\/\1>/g, ' ')
-		.replace(/<[^>]+>/g, ' ')
-		.replace(/&#39;/g, "'")
+		.replace(/<[^>]+>/g, ' '))
 		.replace(/\s+/g, ' ');
 	return { html, text };
 }
@@ -64,6 +69,78 @@ function page(out, route) {
 const routes = (out) => files(out)
 	.filter((file) => file.endsWith('index.html'))
 	.map((file) => `/${file.replace(/index\.html$/, '')}`);
+
+/**
+ * Serves a built site under its base path, as a static host does, and fetches
+ * `path` (under the base) with a plain HTTP request: no browser, no script.
+ */
+async function get(out, base, path) {
+	const server = createServer((req, res) => {
+		const file = join(out, decodeURIComponent(req.url.slice(base.length)));
+		if (!req.url.startsWith(`${base}/`) || !existsSync(file) || !statSync(file).isFile()) return res.writeHead(404).end();
+		res.writeHead(200).end(readFileSync(file));
+	});
+	await new Promise((resolve) => server.listen(0, resolve));
+	try {
+		const response = await fetch(`http://localhost:${server.address().port}${path}`);
+		assert.equal(response.status, 200, `${path} is not served`);
+		return await response.text();
+	} finally {
+		server.close();
+	}
+}
+
+/** The Index's lines: each page's title, plain-text address and apply-when line. */
+const indexEntries = (index) => [...index.matchAll(/^- \[(.+)\]\((\S+)\): (.*)$/gm)]
+	.map(([, title, address, applyWhen]) => ({ title, address, applyWhen }));
+
+/** The page route a plain-text address stands for: `/base/rules.md` → `/rules/`. */
+const routeOf = (address, base) => {
+	const path = address.slice(base.length).replace(/\.md$/, '/');
+	return path === '/index/' ? '/' : path;
+};
+
+/** The home page and the section and pillar overviews: the Index leaves them out. */
+const intros = ['/', '/start-here/', '/basics/', '/journeys/', '/rules/', '/rules/context/', '/rules/workflows/', '/rules/tools/'];
+
+/** The Index's opening tasks, one per group the Index has: `Setting up a project?`. */
+const indexTasks = (index) => [...index.matchAll(/^- ([^[].*?\?)/gm)].map(([, task]) => task);
+
+/** The Index's group headings, in order. */
+const indexGroups = (index) => [...index.matchAll(/^## (.+)$/gm)].map(([, heading]) => heading);
+
+/**
+ * Checks what an agent receives from a built site: the Index, which lists every
+ * Concept, Journey and Rule, and every page's plain text, section intros included.
+ */
+async function checkAgentOutputs(out, base) {
+	const index = await get(out, base, `${base}/llms.txt`);
+	assert.match(index, /^# .+\n\n> .+\n\n.+\n\n- .+\?/, 'the Index opens with its title and summary, then what to do first');
+	const entries = indexEntries(index);
+	const content = routes(out).filter((route) => !intros.includes(route));
+	assert.deepEqual(entries.map(({ address }) => routeOf(address, base)).sort(), content.sort(),
+		'the Index lists every Concept, Journey and Rule exactly once, and no section intro');
+	const listed = new Map(entries.map((entry) => [routeOf(entry.address, base), entry]));
+
+	for (const route of routes(out)) {
+		const address = `${base}${route === '/' ? '/index' : route.slice(0, -1)}.md`;
+		const title = decode(page(out, route).html.match(/<h1[^>]*>([^<]*)<\/h1>/)[1]);
+		const text = await get(out, base, address);
+		assert.ok(text.startsWith(`# ${title}\n`), `${address} does not open with its title`);
+		const entry = listed.get(route);
+		if (entry) {
+			assert.equal(entry.title, title, route);
+			assert.ok(entry.address.startsWith(`${base}/`), `${entry.address} does not honour the base path`);
+			assert.ok(entry.applyWhen.trim(), `${address} has no apply-when line in the Index`);
+			assert.ok(text.includes(`Apply when: ${entry.applyWhen}`), `${address} lacks its apply-when line`);
+		}
+		// Code may show a tag, such as `Vec<u8>`; prose may not.
+		const prose = text.replace(/```[\s\S]*?```|`[^`\n]*`/g, '');
+		assert.doesNotMatch(prose, /<\/?[a-z][a-z0-9-]*[\s>/]/, `${address} holds HTML`);
+		assert.ok(!text.includes('Skip to content'), `${address} holds site chrome`);
+	}
+	return { index, entries };
+}
 
 describe('the published site', () => {
 	let site;
@@ -95,6 +172,21 @@ describe('the published site', () => {
 
 	it('shows the team Journey as Untried, with its source', () => {
 		assert.match(page(site.out, 'journeys/team').text, /Untried Source: The author's plan, not yet walked with a team\./);
+	});
+
+	it('gives an agent the Index and every page as plain text, with no chrome', async () => {
+		const { index } = await checkAgentOutputs(site.out, '');
+		assert.deepEqual(indexGroups(index), ['Journeys'], 'a group with no page is left out');
+		assert.deepEqual(indexTasks(index), ['Setting up a project for agentic coding?'], 'a task with no page to fetch is left out');
+	});
+
+	it('lists every Rule on the Rules page, or says there are none yet', () => {
+		const rules = routes(site.out).filter((route) => /^\/rules\/[^/]+\/[^/]+\/$/.test(route));
+		const { html, text } = page(site.out, 'rules');
+		if (rules.length === 0) {
+			assert.match(text, /No Rules yet\./);
+			assert.doesNotMatch(html, /<table/);
+		} else for (const rule of rules) assert.ok(html.includes(`href="${rule}"`), rule);
 	});
 });
 
@@ -140,12 +232,77 @@ describe('fixture pages that follow the content model', () => {
 		assert.match(text, /Related Rules Fixture untried rule When a check needs a Rule that is Untried as a whole\./);
 		assert.match(html, new RegExp(`href="${base}/rules/workflows/fixture-untried-rule/"`));
 	});
+
+	it('lists added pages in the Index under the base path, each as plain text', async () => {
+		const { index, entries } = await checkAgentOutputs(site.out, base);
+		assert.deepEqual(indexGroups(index), ['Basics', 'Journeys', 'Rules: Context', 'Rules: Workflows', 'Rules: Tools']);
+		assert.equal(indexTasks(index).length, 3, 'a task for each of Journeys, Rules and Basics');
+		assert.deepEqual(entries.find(({ title }) => title === 'Fixture rule'), {
+			title: 'Fixture rule',
+			address: `${base}/rules/context/fixture-rule.md`,
+			applyWhen: 'When a check needs a Rule with related Rules and an inline Untried claim.',
+		});
+	});
+
+	it('gives a page as plain text with its content, Untried marks and related Rules', async () => {
+		const rule = await get(site.out, base, `${base}/rules/context/fixture-rule.md`);
+		assert.match(rule, /^A first-hand claim\.$/m);
+		assert.match(rule, /^An inline claim\. _\(Untried\. Source: \[Fixture inline source\]\(https:\/\/example\.com\/inline-source\)\)_$/m);
+		assert.doesNotMatch(rule, /import /, 'MDX code is not content');
+		assert.ok(rule.includes(`## Related Rules\n\n- [Fixture untried rule](${base}/rules/workflows/fixture-untried-rule.md): When a check needs a Rule that is Untried as a whole.`));
+		const untried = await get(site.out, base, `${base}/rules/workflows/fixture-untried-rule.md`);
+		assert.match(untried, /^Untried\. Source: \[Fixture page source\]\(https:\/\/example\.com\/page-source\)$/m);
+		const journey = await get(site.out, base, `${base}/journeys/template-journey.md`);
+		assert.match(journey, /^Starting point: The state of the project when the reader begins this Journey\.$/m);
+	});
+
+	it('keeps code as written in the plain text of an MDX page', async () => {
+		const text = await get(site.out, base, `${base}/rules/tools/fixture-code-rule.md`);
+		assert.ok(text.endsWith([
+			'Return `Option<String>` and link with `[Rules](/rules/)`, never',
+			`import the base path. See [Rules](${base}/rules.md) too.[^1]`,
+			'',
+			"[^1]: /etc/ holds the system's files.",
+			'',
+			'1. Add the type:',
+			'',
+			'   ```ts',
+			'   const x: Map<String> = load();',
+			'',
+			'',
+			'   save(x);',
+			'   ```',
+			'',
+			'- outer',
+			'\t- inner',
+			'',
+			'**Makefile**',
+			'```make',
+			'build:',
+			'\tcc main.c',
+			'```',
+			'',
+		].join('\n')), text);
+		assert.ok(!text.includes('A note for authors'), 'an MDX comment is not content');
+		const template = await get(site.out, base, `${base}/rules/context/template-rule.md`);
+		assert.ok(!template.includes('To mark a single claim Untried'), 'an HTML comment is not content');
+	});
+
+	it('shows every Rule with its apply-when line in the Rules table, for humans and agents', async () => {
+		const { html, text } = page(site.out, 'rules');
+		assert.match(text, /Fixture rule Context When a check needs a Rule with related Rules and an inline Untried claim\./);
+		assert.match(text, /Fixture untried rule Workflows When a check needs a Rule that is Untried as a whole\./);
+		assert.match(html, new RegExp(`href="${base}/rules/context/fixture-rule/"`));
+		const rules = await get(site.out, base, `${base}/rules.md`);
+		assert.ok(rules.includes(`| [Fixture rule](${base}/rules/context/fixture-rule.md) | Context | When a check needs a Rule with related Rules and an inline Untried claim. |`));
+	});
 });
 
 describe('the build refuses a page that breaks the content model', () => {
 	/** Fixture case → the field its failure must name. */
 	const cases = {
 		'missing-apply-when': 'applyWhen',
+		'apply-when-over-two-lines': 'applyWhen',
 		'missing-last-reviewed': 'lastReviewed',
 		'rule-without-pillar': 'pillar',
 		'rule-with-unknown-pillar': 'pillar',

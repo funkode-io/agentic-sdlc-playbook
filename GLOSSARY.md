@@ -57,7 +57,7 @@ The one sentence on every page stating the situation in which a reader, human or
 _Avoid_: Description, summary, trigger
 
 **Index**:
-The table of every page with its apply-when line, which an agent reads first to load only what its task needs.
+The list of every Concept, Journey and Rule with its apply-when line, which an agent reads first to load only what its task needs; Section intros introduce the site to people and are left out.
 _Avoid_: Sitemap, table of contents, landing document
 
 **Harness note**:

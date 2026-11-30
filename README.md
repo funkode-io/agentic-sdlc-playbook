@@ -21,13 +21,17 @@ The site has four sections, each a folder under `src/content/docs/`:
 | Journeys | `journeys/` | A step-by-step path per starting point |
 | Rules | `rules/context/`, `rules/workflows/`, `rules/tools/` | One piece of advice per page, in the folder of its pillar |
 
-The home page is `src/content/docs/index.mdx`, and each folder's `index.md` introduces its section. The sidebar is generated from the folders: a new page appears in its section without touching any configuration.
+The home page is `src/content/docs/index.mdx`, and each folder's `index.md` (or `index.mdx`, where it needs a component) introduces its section. The sidebar is generated from the folders: a new page appears in its section without touching any configuration.
 
 Every page carries metadata: an apply-when line, a last-reviewed date, and an Untried mark when the advice is not first-hand; a Rule also names its pillar. Start a new page from its template in `templates/`; [AGENTS.md](AGENTS.md) lists the fields. The build refuses a page with missing or wrong metadata.
 
 Pages are Markdown, and MDX only where a page needs a rich component. Why: [ADR 0001](docs/adr/0001-markdown-source-html-for-humans-plain-text-for-agents.md). Decisions live in `docs/adr/`.
 
 Link to another page with its root-relative address, such as `/rules/context/`, never with the site's base path; the build adds the base path.
+
+## For agents
+
+An agent reads the Index first: `llms.txt` at the site's root, which says what to do first and lists every Concept, Journey and Rule with its apply-when line and the address of its plain text. Every page is plain Markdown at its own address with `.md` in place of the trailing slash, such as `rules/context.md` for `rules/context/`, and the home page is `index.md`. Both are static files: a plain HTTP request returns them, with no script to run. Both are generated from the pages' metadata, as is the table of Rules on the Rules page, so adding a page updates them.
 
 ## Run it locally
 
