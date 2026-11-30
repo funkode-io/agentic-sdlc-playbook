@@ -56,5 +56,5 @@ A page's plain text is its Markdown source under its metadata. A component in an
 
 - Fixture pages live in `tests/fixtures/` and never in `src/content/docs/`; a test copies them into a build of its own. A new check of the site asserts on built pages, not on the code that builds them.
 - Link to pages with root-relative addresses (`/rules/context/`), never with the base path; the build adds it.
-- Link with Markdown links, or a `LinkCard` or `LinkButton` on its own line with a plain string `href`: the link check sees only those. Raw HTML and frontmatter links get no base path and fail the check.
+- Link with Markdown links, or a `LinkCard`, `LinkButton` or `Card` (from `src/components/Card.astro`, which adds `href`) on its own line with a plain string `href`: the link check sees only those. Raw HTML and frontmatter links get no base path and fail the check.
 - Add a page by adding a file to its section folder; do not edit the sidebar in `astro.config.mjs`. Only a generated page is listed there by hand.

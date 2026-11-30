@@ -59,7 +59,7 @@ export default defineConfig({
 			},
 			customCss: ['./src/styles/custom.css'],
 			routeMiddleware: ['./src/overview-labels.ts', './src/route-middleware.ts'],
-			plugins: [starlightLinksValidator()],
+			plugins: [starlightLinksValidator({ components: [['Card', 'href']] })],
 		}),
 	],
 });

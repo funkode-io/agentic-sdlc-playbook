@@ -5,7 +5,8 @@
 // can't be written into the content. This plugin runs before the links validator,
 // so the validator checks the links as readers will follow them.
 
-const linkComponents = new Set(['LinkCard', 'LinkButton']);
+// Our Card (src/components/Card.astro) takes an `href` too.
+const linkComponents = new Set(['LinkCard', 'LinkButton', 'Card']);
 
 /** @param {string} base */
 export function baseLinks(base) {
