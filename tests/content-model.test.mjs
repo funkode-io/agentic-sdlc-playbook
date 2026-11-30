@@ -117,6 +117,9 @@ const routeOf = (address, base) => {
 /** The home page and the section and pillar overviews: the Index leaves them out. */
 const intros = ['/', '/start-here/', '/basics/', '/journeys/', '/rules/', '/rules/context/', '/rules/workflows/', '/rules/tools/'];
 
+/** The self-assessment, a generated page: the Index links it from a task line, not a group. */
+const selfAssessment = '/rules/self-assessment/';
+
 /** The Index's opening tasks, one per group the Index has: `Setting up a project?`. */
 const indexTasks = (index) => [...index.matchAll(/^- ([^[].*?\?)/gm)].map(([, task]) => task);
 
@@ -131,9 +134,10 @@ async function checkAgentOutputs(out, base) {
 	const index = await get(out, base, `${base}/llms.txt`);
 	assert.match(index, /^# .+\n\n> .+\n\n.+\n\n- .+\?/, 'the Index opens with its title and summary, then what to do first');
 	const entries = indexEntries(index);
-	const content = routes(out).filter((route) => !intros.includes(route));
+	const content = routes(out).filter((route) => !intros.includes(route) && route !== selfAssessment);
 	assert.deepEqual(entries.map(({ address }) => routeOf(address, base)).sort(), content.sort(),
 		'the Index lists every Concept, Journey and Rule exactly once, and no section intro');
+	assert.ok(index.includes(`[self-assessment](${base}/rules/self-assessment.md)`), 'a task line links the self-assessment');
 	const listed = new Map(entries.map((entry) => [routeOf(entry.address, base), entry]));
 
 	for (const route of routes(out)) {
@@ -191,7 +195,7 @@ describe('the published site', () => {
 	it('gives an agent the Index and every page as plain text, with no chrome', async () => {
 		const { index } = await checkAgentOutputs(site.out, '');
 		assert.deepEqual(indexGroups(index), ['Journeys'], 'a group with no page is left out');
-		assert.deepEqual(indexTasks(index), ['Setting up a project for agentic coding?'], 'a task with no page to fetch is left out');
+		assert.deepEqual(indexTasks(index), ['Setting up a project for agentic coding?', 'Checking a project against the Rules?'], 'a task with no page to fetch is left out');
 	});
 
 	it('lists every Rule on the Rules page, or says there are none yet', () => {
@@ -263,7 +267,7 @@ describe('fixture pages that follow the content model', () => {
 	it('lists added pages in the Index under the base path, each as plain text', async () => {
 		const { index, entries } = await checkAgentOutputs(site.out, base);
 		assert.deepEqual(indexGroups(index), ['Basics', 'Journeys', 'Rules: Context', 'Rules: Workflows', 'Rules: Tools']);
-		assert.equal(indexTasks(index).length, 3, 'a task for each of Journeys, Rules and Basics');
+		assert.equal(indexTasks(index).length, 4, 'a task for each of Journeys, Rules and Basics, and the self-assessment');
 		assert.deepEqual(entries.find(({ title }) => title === 'Fixture rule'), {
 			title: 'Fixture rule',
 			address: `${base}/rules/context/fixture-rule.md`,
@@ -348,8 +352,8 @@ describe('fixture pages that follow the content model', () => {
 	});
 
 	it('lists the self-assessment questions as plain text, in the Index', async () => {
-		const { entries } = await checkAgentOutputs(site.out, base);
-		assert.ok(entries.some(({ address }) => address === `${base}/rules/self-assessment.md`), 'the Index lists it');
+		// checkAgentOutputs asserts that a task line in the Index links it.
+		await checkAgentOutputs(site.out, base);
 		const text = await get(site.out, base, `${base}/rules/self-assessment.md`);
 		const listed = [...text.matchAll(/^- (.+\?) Rule: \[(.+)\]\((\S+)\)$/gm)].map(([, question, title, address]) => [question, title, address]);
 		assert.deepEqual(listed, Object.entries(questions).map(([id, [title, question]]) => [question, title, `${base}/${id}.md`]));

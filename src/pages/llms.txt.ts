@@ -2,8 +2,9 @@
 // published Concept, Journey and Rule once, with its apply-when line and the address
 // of its plain text, grouped by type and a Rule by pillar. Section intros introduce
 // the site to people, so the Index leaves them out; their plain text is published.
+// The self-assessment, a generated page, is a task line, not a group entry.
 import type { APIRoute } from 'astro';
-import { indexLine, isIntro, pillarName, publishedPages } from '../plain-text';
+import { indexLine, pillarName, plainTextAddress, publishedPages, route } from '../plain-text';
 
 type Page = Awaited<ReturnType<typeof publishedPages>>[number];
 
@@ -20,8 +21,9 @@ const tasks = [
 
 export const GET: APIRoute = async () => {
 	const pages = await publishedPages();
+	// Section intros and generated pages set no type; the self-assessment gets a task line.
 	const content = pages
-		.filter((page) => !isIntro(page))
+		.filter((page) => page.data.type)
 		.sort((a, b) =>
 			(a.data.sidebar.order ?? Infinity) - (b.data.sidebar.order ?? Infinity) || a.id.localeCompare(b.id));
 	const groups = groupOrder.filter((group) => content.some((page) => groupOf(page) === group));
@@ -29,11 +31,16 @@ export const GET: APIRoute = async () => {
 		.map((group) => `## ${group}\n\n${content.filter((page) => groupOf(page) === group).map(indexLine).join('\n')}`);
 
 	const home = pages.find((page) => page.id === 'index');
+	const selfAssessment = pages.find((page) => page.id === 'rules/self-assessment');
 	const text = [
 		`# ${home?.data.title ?? 'Index'}`,
 		home?.data.description && `> ${home.data.description}`,
 		'Fetch only the pages your task needs. Each line below links to a page as plain Markdown and says when to load it.',
-		tasks.filter(([start]) => groups.some((group) => group.startsWith(start))).map(([, line]) => line).join('\n'),
+		[
+			...tasks.filter(([start]) => groups.some((group) => group.startsWith(start))).map(([, line]) => line),
+			selfAssessment &&
+				`- Checking a project against the Rules? Fetch the [self-assessment](${plainTextAddress(route(selfAssessment))}), answer each question for the project, and fetch the Rule of every "no".`,
+		].filter(Boolean).join('\n'),
 		...sections,
 	].filter(Boolean).join('\n\n');
 	return new Response(`${text}\n`, { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
