@@ -12,6 +12,7 @@ applyWhen: When the project or the task is in the situation this Rule is for.
 # The day someone last checked that the page still holds.
 lastReviewed: 2026-11-25
 # Optional. A yes/no question; "yes" means the project already follows this Rule.
+# It is asked on the self-assessment, which links it to this Rule.
 selfAssessment: Does the project already follow this advice?
 # Optional. Rules in any pillar worth following from this one, by path under
 # src/content/docs/ without the extension.

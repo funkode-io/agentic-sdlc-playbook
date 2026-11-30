@@ -1,15 +1,18 @@
 // Checks the content model on the built site: what a reader receives, and whether
 // the build refuses a page. The site is built as it deploys, and again from copies
 // of `src/` with fixture pages added to their content, in `.test-builds/`, so
-// fixtures never reach `src/content/docs/` or the deployed site.
+// fixtures never reach `src/content/docs/` or the deployed site. One check drives
+// the built fixture site in a browser (Chromium's headless shell, which `make check`
+// installs).
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, relative } from 'node:path';
-import { after, before, describe, it } from 'node:test';
+import { after, afterEach, before, beforeEach, describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
 
 const repo = fileURLToPath(new URL('..', import.meta.url));
 const fixtures = join(repo, 'tests/fixtures');
@@ -70,19 +73,31 @@ const routes = (out) => files(out)
 	.filter((file) => file.endsWith('index.html'))
 	.map((file) => `/${file.replace(/index\.html$/, '')}`);
 
+/** Content types a browser needs; plain-HTTP checks read the body whatever its type. */
+const contentTypes = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml' };
+
 /**
- * Serves a built site under its base path, as a static host does, and fetches
- * `path` (under the base) with a plain HTTP request: no browser, no script.
+ * Serves a built site under its base path, as a static host does, on `origin`;
+ * a folder serves its `index.html`.
  */
-async function get(out, base, path) {
+async function serve(out, base) {
 	const server = createServer((req, res) => {
-		const file = join(out, decodeURIComponent(req.url.slice(base.length)));
-		if (!req.url.startsWith(`${base}/`) || !existsSync(file) || !statSync(file).isFile()) return res.writeHead(404).end();
-		res.writeHead(200).end(readFileSync(file));
+		const path = decodeURIComponent(new URL(req.url, 'http://localhost').pathname.slice(base.length));
+		const file = join(out, path.endsWith('/') ? `${path}index.html` : path);
+		const inside = req.url.startsWith(`${base}/`) && file.startsWith(`${out}/`);
+		if (!inside || !existsSync(file) || !statSync(file).isFile()) return res.writeHead(404).end();
+		const type = contentTypes[file.slice(file.lastIndexOf('.'))];
+		res.writeHead(200, type ? { 'Content-Type': type } : {}).end(readFileSync(file));
 	});
-	await new Promise((resolve) => server.listen(0, resolve));
+	await new Promise((resolve) => server.listen(0, 'localhost', resolve));
+	return { origin: `http://localhost:${server.address().port}`, close: () => server.close() };
+}
+
+/** Fetches `path` (under the base) from a built site with a plain HTTP request: no browser, no script. */
+async function get(out, base, path) {
+	const server = await serve(out, base);
 	try {
-		const response = await fetch(`http://localhost:${server.address().port}${path}`);
+		const response = await fetch(`${server.origin}${path}`);
 		assert.equal(response.status, 200, `${path} is not served`);
 		return await response.text();
 	} finally {
@@ -103,7 +118,14 @@ const routeOf = (address, base) => {
 /** The home page and the section and pillar overviews: the Index leaves them out. */
 const intros = ['/', '/start-here/', '/basics/', '/journeys/', '/rules/', '/rules/context/', '/rules/workflows/', '/rules/tools/'];
 
-/** The Index's opening tasks, one per group the Index has: `Setting up a project?`. */
+/** The self-assessment, a generated page: an Index task links it, no group lists it. */
+const selfAssessmentId = 'rules/self-assessment';
+const selfAssessment = { id: selfAssessmentId, route: `/${selfAssessmentId}/`, text: `/${selfAssessmentId}.md` };
+
+/** The link to the self-assessment's plain text, under the base path, which its Index task carries. */
+const selfAssessmentLink = (base) => `[self-assessment](${base}${selfAssessment.text})`;
+
+/** The Index's opening tasks, each shown when it has something to fetch: `Setting up a project?`. */
 const indexTasks = (index) => [...index.matchAll(/^- ([^[].*?\?)/gm)].map(([, task]) => task);
 
 /** The Index's group headings, in order. */
@@ -117,7 +139,7 @@ async function checkAgentOutputs(out, base) {
 	const index = await get(out, base, `${base}/llms.txt`);
 	assert.match(index, /^# .+\n\n> .+\n\n.+\n\n- .+\?/, 'the Index opens with its title and summary, then what to do first');
 	const entries = indexEntries(index);
-	const content = routes(out).filter((route) => !intros.includes(route));
+	const content = routes(out).filter((route) => !intros.includes(route) && route !== selfAssessment.route);
 	assert.deepEqual(entries.map(({ address }) => routeOf(address, base)).sort(), content.sort(),
 		'the Index lists every Concept, Journey and Rule exactly once, and no section intro');
 	const listed = new Map(entries.map((entry) => [routeOf(entry.address, base), entry]));
@@ -188,6 +210,23 @@ describe('the published site', () => {
 			assert.doesNotMatch(html, /<table/);
 		} else for (const rule of rules) assert.ok(html.includes(`href="${rule}"`), rule);
 	});
+
+	it('asks the questions the Rules declare, or says there are none rather than rendering empty', async () => {
+		const { html, text } = page(site.out, selfAssessment.id);
+		const plain = await get(site.out, '', selfAssessment.text);
+		const asked = [...plain.matchAll(/^- .+ Rule: \[/gm)].length;
+		assert.equal((html.match(/<fieldset/g) ?? []).length, asked, 'one question in the page per question in the plain text');
+		if (asked > 0) return;
+		assert.match(text, /No Rule declares a self-assessment question yet\./);
+		assert.doesNotMatch(html, /<fieldset|Copy as Markdown/);
+		assert.match(plain, /^No Rule declares a self-assessment question yet\.$/m);
+	});
+
+	it('opens the Journey for a project that already has context with the self-assessment', () => {
+		const { html } = page(site.out, 'journeys/project-with-context');
+		const [firstStep] = html.match(/<ol>\s*<li>.*?<\/li>/s) ?? [];
+		assert.ok(firstStep?.includes(`href="${selfAssessment.route}"`), 'the first step links the self-assessment');
+	});
 });
 
 describe('fixture pages that follow the content model', () => {
@@ -236,7 +275,7 @@ describe('fixture pages that follow the content model', () => {
 	it('lists added pages in the Index under the base path, each as plain text', async () => {
 		const { index, entries } = await checkAgentOutputs(site.out, base);
 		assert.deepEqual(indexGroups(index), ['Basics', 'Journeys', 'Rules: Context', 'Rules: Workflows', 'Rules: Tools']);
-		assert.equal(indexTasks(index).length, 3, 'a task for each of Journeys, Rules and Basics');
+		assert.equal(indexTasks(index).length, 4, 'a task for each of Journeys, Rules and Basics, and the self-assessment');
 		assert.deepEqual(entries.find(({ title }) => title === 'Fixture rule'), {
 			title: 'Fixture rule',
 			address: `${base}/rules/context/fixture-rule.md`,
@@ -296,6 +335,109 @@ describe('fixture pages that follow the content model', () => {
 		const rules = await get(site.out, base, `${base}/rules.md`);
 		assert.ok(rules.includes(`| [Fixture rule](${base}/rules/context/fixture-rule.md) | Context | When a check needs a Rule with related Rules and an inline Untried claim. |`));
 	});
+
+	/** Every fixture Rule that declares a question, by id. */
+	const questions = {
+		'rules/context/fixture-rule': { title: 'Fixture rule', question: 'Does the fixture rule build?' },
+		'rules/context/template-rule': { title: 'The advice in a few words', question: 'Does the project already follow this advice?' },
+		'rules/tools/fixture-tools-rule': { title: 'Fixture tools rule', question: 'Does the fixture tools rule hold?' },
+	};
+
+	it('asks one question per Rule that declares one, linked to its Rule, with no score', () => {
+		const { html } = page(site.out, selfAssessment.id);
+		const asked = [...html.matchAll(/<fieldset[\s\S]*?<\/fieldset>/g)].map(([fieldset]) => fieldset);
+		assert.equal(asked.length, Object.keys(questions).length, 'one question per Rule with one');
+		for (const [id, { title, question }] of Object.entries(questions)) {
+			const [fieldset] = asked.filter((f) => f.includes(`>${question}</legend>`));
+			assert.ok(fieldset, `"${question}" is not asked exactly once`);
+			assert.ok(fieldset.includes(`href="${base}/${id}/"`) && fieldset.includes(`>${title}</a>`), `"${question}" does not link to ${id}`);
+			for (const answer of ['yes', 'no', 'not sure'])
+				assert.ok(fieldset.includes(`type="radio"`) && fieldset.includes(`value="${answer}"`), `"${question}" cannot be answered ${answer}`);
+		}
+		const form = html.match(/<form[\s\S]*?<\/form>/)[0].replace(/<[^>]+>/g, ' ');
+		assert.doesNotMatch(form, /Fixture untried rule/, 'a Rule without a question does not appear');
+		assert.doesNotMatch(form, /score|grade|maturity|level|\d/i, 'no score or grade');
+	});
+
+	it('links the self-assessment from an Index task about gaps, and lists its questions as plain text', async () => {
+		const index = await get(site.out, base, `${base}/llms.txt`);
+		const [task] = index.split('\n').filter((line) => line.includes(selfAssessmentLink(base)));
+		assert.ok(task, 'an Index task links the self-assessment');
+		assert.match(task, /no or not sure/, 'the task counts "not sure" as a gap, as "no"');
+		const text = await get(site.out, base, `${base}${selfAssessment.text}`);
+		const listed = [...text.matchAll(/^- (.+\?) Rule: \[(.+)\]\((\S+)\)$/gm)].map(([, question, title, address]) => ({ question, title, address }));
+		assert.deepEqual(listed, Object.entries(questions).map(([id, { title, question }]) => ({ question, title, address: `${base}/${id}.md` })));
+	});
+
+	describe('in a browser', () => {
+		const instruction = 'Work through these gaps in this project, one at a time: read the Rule at each address, check the project against it, and apply it where the project falls short.';
+		let server, browser, context, tab, requests;
+		before(async () => {
+			server = await serve(site.out, base);
+			browser = await chromium.launch();
+		});
+		after(async () => {
+			await browser?.close();
+			server?.close();
+		});
+		/** A fresh browser profile per check, so no answer carries over. */
+		beforeEach(async () => {
+			context = await browser.newContext();
+			await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: server.origin });
+			tab = await open();
+		});
+		afterEach(() => context?.close());
+
+		const open = async () => {
+			const opened = await context.newPage();
+			requests = [];
+			opened.on('request', (request) => requests.push(request.url()));
+			await opened.goto(`${server.origin}${base}${selfAssessment.route}`, { waitUntil: 'networkidle' });
+			return opened;
+		};
+		const answer = (id, value, on = tab) =>
+			on.getByRole('group', { name: questions[id].question }).getByRole('radio', { name: value, exact: true });
+		const copy = async () => {
+			await tab.getByRole('button', { name: 'Copy as Markdown' }).click();
+			await tab.getByRole('status').filter({ hasText: /^Copied/ }).waitFor();
+			return tab.evaluate(() => navigator.clipboard.readText());
+		};
+		const gap = (id, value) => `- [${questions[id].title}](${server.origin}${base}/${id}.md) (${value}): ${questions[id].question}`;
+
+		it('sends nothing anywhere, loading, answering or copying', async () => {
+			assert.ok(requests.every((r) => r.startsWith(server.origin)), `a request left the site: ${requests}`);
+			requests.length = 0;
+			await answer('rules/context/fixture-rule', 'No').check();
+			await tab.keyboard.press('Enter');
+			// No browser submits a form with no submit button from a radio, so ask for the submit.
+			await tab.evaluate(() => document.querySelector('form.self-assessment').requestSubmit());
+			await copy();
+			assert.deepEqual(requests, [], 'answering, pressing Enter and copying send nothing');
+		});
+
+		it('keeps answers across a reload, also one given in another tab', async () => {
+			const other = await open();
+			await answer('rules/context/fixture-rule', 'No').check();
+			await answer('rules/context/template-rule', 'Yes', other).check();
+			await tab.reload({ waitUntil: 'networkidle' });
+			assert.ok(await answer('rules/context/fixture-rule', 'No').isChecked(), 'an answer survives a reload');
+			assert.ok(await answer('rules/context/template-rule', 'Yes').isChecked(), 'an answer from another tab survives');
+		});
+
+		it('copies only the gaps, "no" and "not sure", under an instruction', async () => {
+			await answer('rules/context/fixture-rule', 'No').check();
+			await answer('rules/context/template-rule', 'Yes').check();
+			await answer('rules/tools/fixture-tools-rule', 'Not sure').check();
+			assert.equal(await copy(), `${instruction}\n\n${gap('rules/context/fixture-rule', 'no')}\n${gap('rules/tools/fixture-tools-rule', 'not sure')}\n`);
+		});
+
+		it('works when its storage holds something it did not write', async () => {
+			await tab.evaluate(() => localStorage.setItem('playbook-self-assessment', 'null'));
+			await tab.reload({ waitUntil: 'networkidle' });
+			await answer('rules/context/fixture-rule', 'No').check();
+			assert.equal(await copy(), `${instruction}\n\n${gap('rules/context/fixture-rule', 'no')}\n`);
+		});
+	});
 });
 
 describe('the build refuses a page that breaks the content model', () => {
@@ -303,6 +445,7 @@ describe('the build refuses a page that breaks the content model', () => {
 	const cases = {
 		'missing-apply-when': 'applyWhen',
 		'apply-when-over-two-lines': 'applyWhen',
+		'self-assessment-over-two-lines': 'selfAssessment',
 		'missing-last-reviewed': 'lastReviewed',
 		'rule-without-pillar': 'pillar',
 		'rule-with-unknown-pillar': 'pillar',

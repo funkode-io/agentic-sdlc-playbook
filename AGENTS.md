@@ -17,13 +17,13 @@ Never invent a Concept, a Rule or a Journey step to fill space.
 
 ## Content model
 
-Only three content types are published: a Concept in `basics/`, a Rule in `rules/<pillar>/` and a Journey in `journeys/`. Start every page from its template, [templates/concept.md](templates/concept.md), [templates/rule.md](templates/rule.md) or [templates/journey.md](templates/journey.md); the comments in each explain its fields and body shape. A section or pillar folder's `index.md` or `index.mdx` (and the home page) is a section intro: it introduces the section, is not content and sets no `type`.
+Only three content types are published: a Concept in `basics/`, a Rule in `rules/<pillar>/` and a Journey in `journeys/`. Start every page from its template, [templates/concept.md](templates/concept.md), [templates/rule.md](templates/rule.md) or [templates/journey.md](templates/journey.md); the comments in each explain its fields and body shape. A section or pillar folder's `index.md` or `index.mdx` (and the home page) is a section intro: it introduces the section, is not content and sets no `type`. The self-assessment, `rules/self-assessment.mdx`, is a generated page: its questions come from the Rules' `selfAssessment`, it is not content and sets no `type`; generated pages are declared by id, with their Index task, in `src/plain-text.ts`.
 
 | Field | On | Value |
 |---|---|---|
 | `title`, `applyWhen`, `lastReviewed` | every page | required; `lastReviewed` is a date, `2026-11-25` |
 | `untried` | every page | `source` and an optional `url`, when the page is not first-hand |
-| `type` | every page but section intros | `concept`, `rule` or `journey` |
+| `type` | every page but section intros and generated pages | `concept`, `rule` or `journey` |
 | `pillar` | Rule | required: `context`, `workflows` or `tools`, matching the Rule's folder |
 | `selfAssessment` | Rule | optional yes/no question; "yes" means the Rule is followed |
 | `related` | Rule | optional list of other Rules by id, `rules/workflows/some-rule` |
@@ -35,7 +35,7 @@ To mark a single claim Untried, make the page MDX and put `<Untried source="…"
 
 ## Index and plain text
 
-The site publishes the Index at `/llms.txt` under its base path, in the `llms.txt` convention: what an agent does first, then every published Concept, Journey and Rule once, grouped by type and a Rule by pillar, with its apply-when line and the address of its plain text. Section intros are left out of the Index; their plain text is published like any page's. A page's plain text is at its own address with `.md` in place of the trailing slash (`/rules/context/foo/` → `/rules/context/foo.md`; the home page is `/index.md`). Both, and the Rules table on `/rules/`, are generated from page metadata by `src/plain-text.ts` and `src/pages/`; never write them by hand.
+The site publishes the Index at `/llms.txt` under its base path, in the `llms.txt` convention: what an agent does first, then every published Concept, Journey and Rule once, grouped by type and a Rule by pillar, with its apply-when line and the address of its plain text. Section intros are left out of the Index; their plain text is published like any page's. The self-assessment is linked from a task line once a Rule declares a question, and never listed in a group. A page's plain text is at its own address with `.md` in place of the trailing slash (`/rules/context/foo/` → `/rules/context/foo.md`; the home page is `/index.md`). Both, and the Rules table on `/rules/`, are generated from page metadata by `src/plain-text.ts` and `src/pages/`; never write them by hand.
 
 A page's plain text is its Markdown source under its metadata. A component in an MDX page shows only its `title`, `href` and `description` there, unless `components` in `src/plain-text.ts` gives it a rendering of its own; a component agents need to read gets one.
 
@@ -52,9 +52,9 @@ A page's plain text is its Markdown source under its metadata. A component in an
 
 ## Build and check
 
-`make check` builds the site under a base path, then runs the tests, the same target CI runs. `make dev` serves it. The build fails on a broken internal link or a page that breaks the content model; the tests build fixture sites from `tests/fixtures/` and check what a reader receives, and run the capture skill's remote check against scratch repositories.
+`make check` builds the site under a base path, then runs the tests, the same target CI runs. `make dev` serves it. The build fails on a broken internal link or a page that breaks the content model; the tests build fixture sites from `tests/fixtures/` and check what a reader receives, and run the capture skill's remote check against scratch repositories. One test drives the fixture site in Chromium's headless shell, which `make check` installs.
 
 - Fixture pages live in `tests/fixtures/` and never in `src/content/docs/`; a test copies them into a build of its own. A new check of the site asserts on built pages, not on the code that builds them.
 - Link to pages with root-relative addresses (`/rules/context/`), never with the base path; the build adds it.
 - Link with Markdown links, or a `LinkCard` or `LinkButton` on its own line with a plain string `href`: the link check sees only those. Raw HTML and frontmatter links get no base path and fail the check.
-- Add a page by adding a file to its section folder; do not edit the sidebar in `astro.config.mjs`.
+- Add a page by adding a file to its section folder; do not edit the sidebar in `astro.config.mjs`. Only a generated page is listed there by hand.

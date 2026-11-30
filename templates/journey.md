@@ -17,4 +17,4 @@ startingPoint: The state of the project when the reader begins this Journey.
 ---
 
 1. One line per step, in the order to take them, linking to [the Rule that explains it](/rules/context/).
-2. A step only exists once its Rule does; never write a step without one.
+2. A step only exists once its Rule does; never write a step without one. The one exception is a step that links a generated page built from the Rules, such as [the self-assessment](/rules/self-assessment/).

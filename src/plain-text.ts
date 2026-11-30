@@ -10,8 +10,11 @@ import { getCollection, getEntries, type CollectionEntry } from 'astro:content';
 
 type Page = CollectionEntry<'docs'>;
 
+/** The base path without its trailing slash: `/playbook`, or nothing when the site is at the root. */
+const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+
 // Absolute when the site's address is known, so an agent can fetch a link it copied.
-const base = `${import.meta.env.SITE ? new URL(import.meta.env.SITE).origin : ''}${import.meta.env.BASE_URL.replace(/\/$/, '')}`;
+const base = `${import.meta.env.SITE ? new URL(import.meta.env.SITE).origin : ''}${basePath}`;
 
 /** The plain-text address of a page, from its root-relative address (`/rules/`). */
 export const plainTextAddress = (route: string) =>
@@ -19,6 +22,9 @@ export const plainTextAddress = (route: string) =>
 
 /** A page's root-relative address, as content links to it. */
 export const route = (page: Page) => (page.id === 'index' ? '/' : `/${page.id}/`);
+
+/** A page's address in the built site, under the base path, for a link in a component. */
+export const pageHref = (page: Page) => `${basePath}${route(page)}`;
 
 /** A section intro is the home page's or a section or pillar folder's `index.md` or `index.mdx`. */
 export const isIntro = (page: Page) =>
@@ -37,6 +43,31 @@ export const rules = async () =>
 		.sort((a, b) =>
 			pillarOrder.indexOf(a.data.pillar!) - pillarOrder.indexOf(b.data.pillar!) ||
 			a.data.title.localeCompare(b.data.title));
+
+/** Every published Rule that declares a self-assessment question, in the order of `rules()`. */
+export const questions = async () => (await rules()).filter((rule) => rule.data.selfAssessment);
+
+/** What the self-assessment says while no Rule declares a question. */
+export const noQuestions = 'No Rule declares a self-assessment question yet.';
+
+/** What the Index knows when it picks its opening tasks. */
+export type IndexSite = { groups: string[]; questions: number };
+
+/** One of the Index's opening tasks, shown only when there is something to fetch for it. */
+export type IndexTask = { task: string; shown: (site: IndexSite) => boolean };
+
+/**
+ * Pages built from other pages' metadata, by id: not content, so they set no type
+ * and no Index group lists them. Each has a task line in the Index, shown when the
+ * page has something to show. Adding one is a code change here, and a sidebar entry
+ * in `astro.config.mjs`.
+ */
+export const generatedPages: Record<string, { task: (address: string) => string; shown: IndexTask['shown'] }> = {
+	'rules/self-assessment': {
+		task: (address) => `- Checking a project against the Rules? Fetch the [self-assessment](${address}), answer each question for the project, then fetch every gap: each Rule whose question you answered no or not sure.`,
+		shown: ({ questions }) => questions > 0,
+	},
+};
 
 /** A Markdown list item linking to a page's plain text, with its apply-when line. */
 export const indexLine = (page: Page) =>
@@ -61,6 +92,12 @@ const components: Record<string, (attrs: Record<string, string>) => Promise<stri
 			...all.map((rule) =>
 				`| [${rule.data.title.replaceAll('|', '\\|')}](${plainTextAddress(route(rule))}) | ${pillarName(rule)} | ${rule.data.applyWhen.replaceAll('|', '\\|')} |`),
 		].join('\n');
+	},
+	SelfAssessment: async () => {
+		const all = await questions();
+		if (all.length === 0) return noQuestions;
+		return all.map((rule) =>
+			`- ${rule.data.selfAssessment} Rule: [${rule.data.title}](${plainTextAddress(route(rule))})`).join('\n');
 	},
 };
 
@@ -98,7 +135,8 @@ async function mdxProse(markdown: string) {
 		[...markdown.matchAll(componentTag)].map(([, name, attrs]) =>
 			(components[name!] ?? anyComponent)(Object.fromEntries([...attrs!.matchAll(attribute)].map(([, k, d, s]) => [k, d ?? s!])))));
 	let i = 0;
-	return markdown.replace(componentTag, () => rendered[i++]!).replace(/<\/[A-Z]\w*>/g, '');
+	// Closing tags go before the rendered text goes in, which may name one itself.
+	return markdown.replace(/<\/[A-Z]\w*>/g, '').replace(componentTag, () => rendered[i++]!);
 }
 
 /** Fenced code (at any indent) and inline code, which the plain text keeps as written. */

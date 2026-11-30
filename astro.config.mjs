@@ -32,7 +32,8 @@ export default defineConfig({
 			// same mark is the favicon, public/favicon.svg, Starlight's default path.
 			logo: { src: './src/assets/logo.svg' },
 			// Sections and Rules groups are fixed here; the pages inside them come from
-			// their folders, so adding a page never touches this file.
+			// their folders, so adding a page never touches this file. Only a generated
+			// page (`generatedPages` in src/plain-text.ts) is listed here by hand.
 			sidebar: [
 				folder('Start here', 'start-here'),
 				folder('Basics', 'basics'),
@@ -41,6 +42,8 @@ export default defineConfig({
 					label: 'Rules',
 					items: [
 						{ slug: 'rules' },
+						// A generated page, built from the Rules' questions; not in a pillar.
+						{ slug: 'rules/self-assessment' },
 						folder('Context', 'rules/context'),
 						folder('Workflows', 'rules/workflows'),
 						folder('Tools', 'rules/tools'),

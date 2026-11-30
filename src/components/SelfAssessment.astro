@@ -1,0 +1,102 @@
+---
+// The self-assessment: one question per Rule that declares one, answered yes, no
+// or not sure. Answers stay in this browser's storage and nothing is sent anywhere;
+// "Copy as Markdown" puts the gaps (no and not sure) on the clipboard as a brief
+// for an agent. No score is shown. Its plain-text rendering is in `src/plain-text.ts`.
+//
+// Starlight has no form or button component, so the markup and its script are
+// custom and kept to this one component.
+import { noQuestions, pageHref, plainTextAddress, questions, route } from '../plain-text';
+
+const all = await questions();
+const instruction =
+	'Work through these gaps in this project, one at a time: read the Rule at each address, check the project against it, and apply it where the project falls short.';
+---
+
+{all.length === 0 ? <p>{noQuestions}</p> : <form class="self-assessment" data-instruction={instruction}>
+	{all.map((rule) => <fieldset data-title={rule.data.title} data-address={plainTextAddress(route(rule))}>
+		<legend>{rule.data.selfAssessment}</legend>
+		<div>
+			{['Yes', 'No', 'Not sure'].map((answer) => <label>
+				<input type="radio" name={rule.id} value={answer.toLowerCase()} /> {answer}
+			</label>)}
+		</div>
+		<p>Rule: <a href={pageHref(rule)}>{rule.data.title}</a></p>
+	</fieldset>)}
+	<p><button type="button">Copy as Markdown</button> <span role="status"></span></p>
+</form>}
+
+<script>
+	const form = document.querySelector<HTMLFormElement>('form.self-assessment');
+	const key = 'playbook-self-assessment';
+	/** Storage can be missing, refuse access or hold something else; the page then works without it. */
+	const load = (): Record<string, string> => {
+		try {
+			const saved = JSON.parse(localStorage.getItem(key) ?? '{}');
+			return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+		} catch { return {}; }
+	};
+
+	if (form) {
+		// Nothing is sent anywhere: pressing Enter on an answer must not submit the form.
+		form.addEventListener('submit', (event) => event.preventDefault());
+		for (const [rule, answer] of Object.entries(load())) {
+			const radios = form.elements.namedItem(rule);
+			if (radios instanceof RadioNodeList) radios.value = String(answer);
+		}
+		form.addEventListener('change', ({ target }) => {
+			const { name, value } = target as HTMLInputElement;
+			// Read at save time, so an answer given in another tab is kept.
+			try { localStorage.setItem(key, JSON.stringify({ ...load(), [name]: value })); } catch {}
+		});
+
+		const status = form.querySelector('[role="status"]')!;
+		form.querySelector('button')!.addEventListener('click', async () => {
+			status.textContent = '';
+			const gaps = [...form.querySelectorAll<HTMLInputElement>('input:checked')]
+				.filter((input) => input.value !== 'yes')
+				.map((input) => {
+					const fieldset = input.closest('fieldset')!;
+					const { title, address } = fieldset.dataset;
+					const question = fieldset.querySelector('legend')!.textContent;
+					return `- [${title}](${new URL(address!, location.href)}) (${input.value}): ${question}`;
+				});
+			if (gaps.length === 0) {
+				status.textContent = 'No gaps to copy: no question is answered no or not sure.';
+				return;
+			}
+			try {
+				await navigator.clipboard.writeText(`${form.dataset.instruction}\n\n${gaps.join('\n')}\n`);
+				status.textContent = 'Copied the gaps.';
+			} catch {
+				status.textContent = 'The browser refused to copy.';
+			}
+		});
+	}
+</script>
+
+<style>
+	fieldset {
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.5rem;
+		padding: 0.75rem 1rem;
+	}
+	legend {
+		font-weight: 600;
+		padding-inline: 0.25rem;
+	}
+	label {
+		margin-inline-end: 1.5rem;
+		white-space: nowrap;
+	}
+	button {
+		margin-inline-end: 0.75rem;
+		background: var(--sl-color-text-accent);
+		border: 0;
+		border-radius: 999rem;
+		color: var(--sl-color-black);
+		cursor: pointer;
+		font: inherit;
+		padding: 0.5rem 1.125rem;
+	}
+</style>

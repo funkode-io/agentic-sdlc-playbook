@@ -1,7 +1,7 @@
 ---
 title: Journeys
 applyWhen: When you want to set up a project for agentic coding and need the Journey for its starting point.
-lastReviewed: 2026-11-25
+lastReviewed: 2026-11-30
 sidebar:
   label: Overview
   order: 0
@@ -15,4 +15,4 @@ A Journey is a step-by-step path from one starting point to a project fully set 
 
 One more Journey covers [bringing a team on board](/journeys/team/).
 
-Each step is one line that links to the [Rule](/rules/) explaining it, so the Journey stays short and you only go deep where you need to.
+Each step is one line that links to the [Rule](/rules/) explaining it, or to a page built from the Rules, such as the [self-assessment](/rules/self-assessment/), so the Journey stays short and you only go deep where you need to.
