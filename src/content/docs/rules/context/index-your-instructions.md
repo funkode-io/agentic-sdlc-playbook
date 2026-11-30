@@ -52,7 +52,7 @@ Checked first-hand on 2026-11-30, with that test.
 - **Claude Code** (first-hand, 2.1.332): follows the index and reads the file once. It applies nothing from `.github/instructions/` itself.
 - **pi** (first-hand, 1.5.2): follows the index and reads the file once. Without an index it read none of the files.
 - **GitHub Copilot CLI** (first-hand, 1.0.117): follows the index, and also applies each file in `.github/instructions/` whose `applyTo` pattern matches the file being changed. A file reached both ways was in context twice in every run, and a line in the index telling it not to open the file did not stop that. A file with `applyTo: "**"` loads at every session start.
-- **GitHub Copilot in VS Code** (first-hand, two runs): with the index alone, it read the indexed file with one model selected and skipped it with another.
+- **GitHub Copilot in VS Code** (first-hand, two runs): with the index alone, it read the indexed file with a model chosen by hand and skipped it with automatic model selection.
 
 ## Read more
 
