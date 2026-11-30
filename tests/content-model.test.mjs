@@ -119,12 +119,13 @@ const routeOf = (address, base) => {
 const intros = ['/', '/start-here/', '/basics/', '/journeys/', '/rules/', '/rules/context/', '/rules/workflows/', '/rules/tools/'];
 
 /** The self-assessment, a generated page: an Index task links it, no group lists it. */
-const selfAssessment = { id: 'rules/self-assessment', route: '/rules/self-assessment/', text: '/rules/self-assessment.md' };
+const selfAssessmentId = 'rules/self-assessment';
+const selfAssessment = { id: selfAssessmentId, route: `/${selfAssessmentId}/`, text: `/${selfAssessmentId}.md` };
 
-/** The Index's task line for the self-assessment, under the base path. */
-const selfAssessmentTask = (base) => `[self-assessment](${base}${selfAssessment.text})`;
+/** The link to the self-assessment's plain text, under the base path, which its Index task carries. */
+const selfAssessmentLink = (base) => `[self-assessment](${base}${selfAssessment.text})`;
 
-/** The Index's opening tasks, one per group the Index has: `Setting up a project?`. */
+/** The Index's opening tasks, each shown when it has something to fetch: `Setting up a project?`. */
 const indexTasks = (index) => [...index.matchAll(/^- ([^[].*?\?)/gm)].map(([, task]) => task);
 
 /** The Index's group headings, in order. */
@@ -213,7 +214,7 @@ describe('the published site', () => {
 	it('asks the questions the Rules declare, or says there are none rather than rendering empty', async () => {
 		const { html, text } = page(site.out, selfAssessment.id);
 		const plain = await get(site.out, '', selfAssessment.text);
-		const asked = [...plain.matchAll(/^- .+\? Rule: /gm)].length;
+		const asked = [...plain.matchAll(/^- .+ Rule: \[/gm)].length;
 		assert.equal((html.match(/<fieldset/g) ?? []).length, asked, 'one question in the page per question in the plain text');
 		if (asked > 0) return;
 		assert.match(text, /No Rule declares a self-assessment question yet\./);
@@ -360,7 +361,7 @@ describe('fixture pages that follow the content model', () => {
 
 	it('links the self-assessment from an Index task about gaps, and lists its questions as plain text', async () => {
 		const index = await get(site.out, base, `${base}/llms.txt`);
-		const [task] = index.split('\n').filter((line) => line.includes(selfAssessmentTask(base)));
+		const [task] = index.split('\n').filter((line) => line.includes(selfAssessmentLink(base)));
 		assert.ok(task, 'an Index task links the self-assessment');
 		assert.match(task, /no or not sure/, 'the task counts "not sure" as a gap, as "no"');
 		const text = await get(site.out, base, `${base}${selfAssessment.text}`);
@@ -408,6 +409,8 @@ describe('fixture pages that follow the content model', () => {
 			requests.length = 0;
 			await answer('rules/context/fixture-rule', 'No').check();
 			await tab.keyboard.press('Enter');
+			// No browser submits a form with no submit button from a radio, so ask for the submit.
+			await tab.evaluate(() => document.querySelector('form.self-assessment').requestSubmit());
 			await copy();
 			assert.deepEqual(requests, [], 'answering, pressing Enter and copying send nothing');
 		});

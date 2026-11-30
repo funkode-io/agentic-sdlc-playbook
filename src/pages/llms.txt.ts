@@ -4,7 +4,7 @@
 // the site to people, so the Index leaves them out; their plain text is published.
 // A generated page, such as the self-assessment, is a task line, not a group entry.
 import type { APIRoute } from 'astro';
-import { generatedPages, indexLine, pillarName, publishedPages, questions, type IndexSite } from '../plain-text';
+import { generatedPages, indexLine, pillarName, plainTextAddress, publishedPages, questions, type IndexTask } from '../plain-text';
 
 type Page = Awaited<ReturnType<typeof publishedPages>>[number];
 
@@ -13,7 +13,7 @@ const groupOf = (page: Page) => (page.data.type === 'rule' ? `Rules: ${pillarNam
 const groupOrder = ['Basics', 'Journeys', 'Rules: Context', 'Rules: Workflows', 'Rules: Tools'];
 
 /** What an agent does first, each shown only when there is a page to fetch for it. */
-const tasks: { task: string; shown: (site: IndexSite) => boolean }[] = [
+const tasks: IndexTask[] = [
 	{
 		task: '- Setting up a project for agentic coding? Find the Journey for its starting point, fetch it and follow its steps.',
 		shown: ({ groups }) => groups.includes('Journeys'),
@@ -23,7 +23,7 @@ const tasks: { task: string; shown: (site: IndexSite) => boolean }[] = [
 		shown: ({ groups }) => groups.some((group) => group.startsWith('Rules')),
 	},
 	{ task: '- Need an idea a Rule or Journey relies on? Fetch it from Basics.', shown: ({ groups }) => groups.includes('Basics') },
-	...Object.values(generatedPages),
+	...Object.entries(generatedPages).map(([id, { task, shown }]) => ({ task: task(plainTextAddress(`/${id}/`)), shown })),
 ];
 
 export const GET: APIRoute = async () => {

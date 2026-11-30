@@ -15,17 +15,20 @@ const typeFields = {
 	startingPoint: { type: 'journey', required: true },
 } as const;
 
+/** A required string on one line; `why` says what a second line would break. */
+const oneLine = (why: string) => z.string().trim().min(1).regex(/^[^\n]*$/, `One line: ${why}`);
+
 const page = z
 	.object({
 		type: z.enum(contentTypes).optional(),
 		/** The one sentence stating when a reader, human or agent, should load this page. */
-		applyWhen: z.string().trim().min(1).regex(/^[^\n]*$/, 'One line: it is the page\'s entry in the Index.'),
+		applyWhen: oneLine('it is the page\'s entry in the Index.'),
 		lastReviewed: z.date(),
 		/** Set when the page's advice has not been applied first-hand. */
 		untried: z.object({ source: z.string().trim().min(1), url: z.url({ protocol: /^https?$/ }).optional() }).optional(),
 		pillar: z.enum(pillars).optional(),
 		/** A yes/no question; "yes" means the project already follows the Rule. */
-		selfAssessment: z.string().trim().min(1).regex(/^[^\n]*$/, 'One line: it is one item in the plain text and the brief.').optional(),
+		selfAssessment: oneLine('it is one item in the plain text and the brief.').optional(),
 		/** Other Rules, by id: their path under `src/content/docs/` without the extension. */
 		related: z.array(reference('docs')).optional(),
 		/** The state of the reader's project when they begin the Journey. */

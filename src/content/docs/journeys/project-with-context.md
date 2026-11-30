@@ -2,7 +2,7 @@
 type: journey
 title: Project that already has context
 applyWhen: When your project already gives agents context and you want to find what it is missing.
-lastReviewed: 2026-11-25
+lastReviewed: 2026-11-26
 startingPoint: An existing project with context; it already has instructions or other material written for agents.
 sidebar:
   order: 3
