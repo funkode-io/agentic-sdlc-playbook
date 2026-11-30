@@ -198,8 +198,16 @@ describe('the published site', () => {
 
 	it('gives an agent the Index and every page as plain text, with no chrome', async () => {
 		const { index } = await checkAgentOutputs(site.out, '');
-		assert.deepEqual(indexGroups(index), ['Journeys'], 'a group with no page is left out');
-		assert.deepEqual(indexTasks(index), ['Setting up a project for agentic coding?'], 'a task with no page to fetch is left out');
+		// Which pages exist is up to the content, so these hold whatever it holds.
+		for (const group of index.split(/^## /m).slice(1))
+			assert.match(group, /^- \[/m, `a group with no page is left out: ${group.split('\n')[0]}`);
+		const groups = indexGroups(index);
+		const tasks = indexTasks(index);
+		const questions = !(await get(site.out, '', selfAssessment.text)).includes('No Rule declares a self-assessment question yet.');
+		assert.equal(tasks.includes('Setting up a project for agentic coding?'), groups.includes('Journeys'), 'a task with no page to fetch is left out');
+		assert.equal(tasks.includes('Need advice for one situation?'), groups.some((group) => group.startsWith('Rules')));
+		assert.equal(tasks.includes('Need an idea a Rule or Journey relies on?'), groups.includes('Basics'));
+		assert.equal(tasks.includes('Checking a project against the Rules?'), questions);
 	});
 
 	it('lists every Rule on the Rules page, or says there are none yet', () => {
@@ -349,9 +357,12 @@ describe('fixture pages that follow the content model', () => {
 		'rules/tools/fixture-tools-rule': { title: 'Fixture tools rule', question: 'Does the fixture tools rule hold?' },
 	};
 
+	/** Whether `text` links a fixture Rule with a question; the site's own Rules are asked too, unchecked here. */
+	const ofFixture = (text) => Object.keys(questions).some((id) => text.includes(`${base}/${id}/`) || text.includes(`${base}/${id}.md`));
+
 	it('asks one question per Rule that declares one, linked to its Rule, with no score', () => {
 		const { html } = page(site.out, selfAssessment.id);
-		const asked = [...html.matchAll(/<fieldset[\s\S]*?<\/fieldset>/g)].map(([fieldset]) => fieldset);
+		const asked = [...html.matchAll(/<fieldset[\s\S]*?<\/fieldset>/g)].map(([fieldset]) => fieldset).filter(ofFixture);
 		assert.equal(asked.length, Object.keys(questions).length, 'one question per Rule with one');
 		for (const [id, { title, question }] of Object.entries(questions)) {
 			const [fieldset] = asked.filter((f) => f.includes(`>${question}</legend>`));
@@ -360,9 +371,9 @@ describe('fixture pages that follow the content model', () => {
 			for (const answer of ['yes', 'no', 'not sure'])
 				assert.ok(fieldset.includes(`type="radio"`) && fieldset.includes(`value="${answer}"`), `"${question}" cannot be answered ${answer}`);
 		}
-		const form = html.match(/<form[\s\S]*?<\/form>/)[0].replace(/<[^>]+>/g, ' ');
+		const form = decode(html.match(/<form[\s\S]*?<\/form>/)[0].replace(/<[^>]+>/g, ' '));
 		assert.doesNotMatch(form, /Fixture untried rule/, 'a Rule without a question does not appear');
-		assert.doesNotMatch(form, /score|grade|maturity|level|\d/i, 'no score or grade');
+		assert.doesNotMatch(form, /\b(score|grade|maturity|level)\b|\d/i, 'no score or grade');
 	});
 
 	it('links the self-assessment from an Index task about gaps, and lists its questions as plain text', async () => {
@@ -371,7 +382,7 @@ describe('fixture pages that follow the content model', () => {
 		assert.ok(task, 'an Index task links the self-assessment');
 		assert.match(task, /no or not sure/, 'the task counts "not sure" as a gap, as "no"');
 		const text = await get(site.out, base, `${base}${selfAssessment.text}`);
-		const listed = [...text.matchAll(/^- (.+\?) Rule: \[(.+)\]\((\S+)\)$/gm)].map(([, question, title, address]) => ({ question, title, address }));
+		const listed = [...text.matchAll(/^- (.+\?) Rule: \[(.+)\]\((\S+)\)$/gm)].map(([, question, title, address]) => ({ question, title, address })).filter(({ address }) => ofFixture(address));
 		assert.deepEqual(listed, Object.entries(questions).map(([id, { title, question }]) => ({ question, title, address: `${base}/${id}.md` })));
 	});
 
