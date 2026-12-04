@@ -1,0 +1,21 @@
+---
+// Every published page of one content type with its apply-when line, or a pillar's
+// Rules given `pillar`, from the same metadata as the Index. Its plain-text
+// rendering is in `src/plain-text.ts`.
+import { capital, content, pageHref, pillarName } from '../plain-text';
+
+const { type, pillar } = Astro.props as { type: string; pillar?: string };
+const all = await content(type, pillar);
+const byPillar = type === 'rule' && !pillar;
+---
+
+{all.length === 0 ? <p>No {capital(type)}s yet.</p> : <table>
+	<thead><tr><th>{capital(type)}</th>{byPillar && <th>Pillar</th>}<th>Apply when</th></tr></thead>
+	<tbody>
+		{all.map((page) => <tr>
+			<td><a href={pageHref(page)}>{page.data.title}</a></td>
+			{byPillar && <td>{pillarName(page)}</td>}
+			<td>{page.data.applyWhen}</td>
+		</tr>)}
+	</tbody>
+</table>}
