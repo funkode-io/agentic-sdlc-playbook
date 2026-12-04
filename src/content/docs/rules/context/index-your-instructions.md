@@ -3,7 +3,7 @@ type: rule
 pillar: context
 title: Index your instructions
 applyWhen: When the project's instructions outgrow one file.
-lastReviewed: 2026-11-30
+lastReviewed: 2026-12-04
 selfAssessment: Does the entry point index the instruction files, so a session loads only what its task needs?
 related:
   - rules/tools/one-entry-point
@@ -20,6 +20,8 @@ Keep the entry point small and let it index the rest: a table saying which instr
 - Harness, model and reasoning all matter.
 
 ## Why
+
+![Without an index, the entry point and all thirteen instruction files, more than 36,000 tokens, are in the context before any task. With an index in the entry point, the context holds the entry point and the one file the task needs; the other twelve files are not loaded.](/images/index-your-instructions.svg)
 
 On one of our projects every rule went into the context, and the model stopped following them. We added an index to the entry point, so a session reads only what its task needs: thirteen instruction files, more than 36,000 tokens, now stay out of the session start. Context also has a price: a bigger context makes every session cost more.
 

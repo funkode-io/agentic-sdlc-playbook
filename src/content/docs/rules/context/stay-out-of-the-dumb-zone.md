@@ -3,7 +3,7 @@ type: rule
 pillar: context
 title: Avoid the dumb zone
 applyWhen: When sessions run long or outputs drift.
-lastReviewed: 2026-11-30
+lastReviewed: 2026-12-04
 selfAssessment: Do you compact or start a fresh session before the agent's work degrades?
 ---
 
@@ -17,6 +17,8 @@ As the agent's context fills, its work degrades: keep each session small enough 
 - Watch the context usage indicator.
 
 ## Why
+
+![A window of 1,000,000 tokens: the agent works well in the first 100,000 or so, and the other nine tenths are the dumb zone, where it does things you did not ask for and forgets rules it followed earlier, while nothing fails.](/images/dumb-zone.svg)
 
 The drop is subtle. The agent starts doing things you did not ask for, or forgets a rule it followed earlier in the session. Nothing fails, so most developers never notice the cause.
 
