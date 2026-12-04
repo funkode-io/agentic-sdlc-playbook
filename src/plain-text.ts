@@ -36,13 +36,16 @@ export const publishedPages = () =>
 
 const pillarOrder = ['context', 'workflows', 'tools'];
 
-/** Every published Rule, by pillar and then title. */
-export const rules = async () =>
+/** Every published page of one content type, by pillar and then title; a pillar's Rules given `pillar`. */
+export const content = async (type: string, pillar?: string) =>
 	(await publishedPages())
-		.filter((page) => page.data.type === 'rule')
+		.filter((page) => page.data.type === type && (!pillar || page.data.pillar === pillar))
 		.sort((a, b) =>
 			pillarOrder.indexOf(a.data.pillar!) - pillarOrder.indexOf(b.data.pillar!) ||
 			a.data.title.localeCompare(b.data.title));
+
+/** Every published Rule, by pillar and then title. */
+export const rules = () => content('rule');
 
 /** Every published Rule that declares a self-assessment question, in the order of `rules()`. */
 export const questions = async () => (await rules()).filter((rule) => rule.data.selfAssessment);
@@ -73,8 +76,11 @@ export const generatedPages: Record<string, { task: (address: string) => string;
 export const indexLine = (page: Page) =>
 	`- [${page.data.title}](${plainTextAddress(route(page))}): ${page.data.applyWhen}`;
 
+/** A content type or a pillar as readers see it: `Rule`, `Context`. */
+export const capital = (word: string) => word[0]!.toUpperCase() + word.slice(1);
+
 /** A Rule's pillar as readers see it: `Context`. */
-export const pillarName = (rule: Page) => rule.data.pillar![0]!.toUpperCase() + rule.data.pillar!.slice(1);
+export const pillarName = (rule: Page) => capital(rule.data.pillar!);
 
 /**
  * Components that show as text in a page's plain text, by name, given the
@@ -83,17 +89,18 @@ export const pillarName = (rule: Page) => rule.data.pillar![0]!.toUpperCase() + 
  */
 const components: Record<string, (attrs: Record<string, string>) => Promise<string> | string> = {
 	Untried: ({ source, url }) => `_(Untried. Source: ${url ? `[${source}](${url})` : source})_`,
-	RulesTable: async ({ pillar }) => {
-		const all = (await rules()).filter((rule) => !pillar || rule.data.pillar === pillar);
-		if (all.length === 0) return 'No Rules yet.';
+	ContentTable: async ({ type, pillar }) => {
+		const all = await content(type!, pillar);
+		if (all.length === 0) return `No ${capital(type!)}s yet.`;
+		const byPillar = type === 'rule' && !pillar;
 		const cells = (...values: string[]) => `| ${values.join(' | ')} |`;
-		const row = (rule: Page) => [
-			`[${rule.data.title.replaceAll('|', '\\|')}](${plainTextAddress(route(rule))})`,
-			...(pillar ? [] : [pillarName(rule)]),
-			rule.data.applyWhen.replaceAll('|', '\\|'),
+		const row = (page: Page) => [
+			`[${page.data.title.replaceAll('|', '\\|')}](${plainTextAddress(route(page))})`,
+			...(byPillar ? [pillarName(page)] : []),
+			page.data.applyWhen.replaceAll('|', '\\|'),
 		];
-		const head = pillar ? ['Rule', 'Apply when'] : ['Rule', 'Pillar', 'Apply when'];
-		return [cells(...head), cells(...head.map(() => '---')), ...all.map((rule) => cells(...row(rule)))].join('\n');
+		const head = [capital(type!), ...(byPillar ? ['Pillar'] : []), 'Apply when'];
+		return [cells(...head), cells(...head.map(() => '---')), ...all.map((page) => cells(...row(page)))].join('\n');
 	},
 	SelfAssessment: async () => {
 		const all = await questions();

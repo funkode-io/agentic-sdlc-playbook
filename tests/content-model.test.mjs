@@ -219,6 +219,15 @@ describe('the published site', () => {
 		} else for (const rule of rules) assert.ok(html.includes(`href="${rule}"`), rule);
 	});
 
+	it('lists every Concept on the Basics overview, or says there are none yet', () => {
+		const concepts = routes(site.out).filter((route) => /^\/basics\/[^/]+\/$/.test(route));
+		const { html, text } = page(site.out, 'basics');
+		if (concepts.length === 0) {
+			assert.match(text, /No Concepts yet\./);
+			assert.doesNotMatch(html, /<table/);
+		} else for (const concept of concepts) assert.ok(html.includes(`href="${concept}"`), concept);
+	});
+
 	it('asks the questions the Rules declare, or says there are none rather than rendering empty', async () => {
 		const { html, text } = page(site.out, selfAssessment.id);
 		const plain = await get(site.out, '', selfAssessment.text);
@@ -357,6 +366,14 @@ describe('fixture pages that follow the content model', () => {
 		const context = await get(site.out, base, `${base}/rules/context.md`);
 		assert.ok(context.includes(`| [Fixture rule](${base}/rules/context/fixture-rule.md) | When a check needs a Rule with related Rules and an inline Untried claim. |`));
 		assert.doesNotMatch(context, /fixture-untried-rule/);
+	});
+
+	it('lists the Concepts on the Basics overview, for humans and agents', async () => {
+		const [table] = page(site.out, 'basics').html.match(/<table[\s\S]*?<\/table>/);
+		assert.ok(table.includes(`<a href="${base}/basics/template-concept/">The idea in a few words</a>`));
+		assert.match(table, /<th>Concept<\/th><th>Apply when<\/th>/, 'a Concept has no pillar');
+		const basics = await get(site.out, base, `${base}/basics.md`);
+		assert.ok(basics.includes(`| [The idea in a few words](${base}/basics/template-concept.md) | When a Rule or a Journey relies on this idea. |`));
 	});
 
 	/** Every fixture Rule that declares a question, by id. */
