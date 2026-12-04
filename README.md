@@ -29,6 +29,8 @@ Pages are Markdown, and MDX only where a page needs a rich component. Why: [ADR 
 
 Link to another page with its root-relative address, such as `/rules/context/`, never with the site's base path; the build adds the base path.
 
+A page's picture is an SVG in `public/images/`, drawn by its script in `diagrams/`: `make diagrams` redraws them all.
+
 ## For agents
 
 An agent reads the Index first: `llms.txt` at the site's root, which says what to do first and lists every Concept, Journey and Rule with its apply-when line and the address of its plain text. Every page is plain Markdown at its own address with `.md` in place of the trailing slash, such as `rules/context.md` for `rules/context/`, and the home page is `index.md`. Both are static files: a plain HTTP request returns them, with no script to run. Both are generated from the pages' metadata, as are the table of Concepts on the Basics page, the tables of Rules on the Rules page and each pillar's, and the self-assessment (`rules/self-assessment/`, one question per Rule that declares one), so adding a page updates them.
