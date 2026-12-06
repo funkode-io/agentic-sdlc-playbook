@@ -3,7 +3,7 @@ type: rule
 pillar: tools
 title: "One entry point: AGENTS.md"
 applyWhen: When setting up the project's instruction files.
-lastReviewed: 2026-11-30
+lastReviewed: 2026-12-04
 selfAssessment: Is AGENTS.md the project's only entry point for instructions, with at most symlinks to it?
 related:
   - rules/context/stay-out-of-the-dumb-zone
@@ -19,6 +19,8 @@ Give the project's instructions one entry point, `AGENTS.md`: every Harness we u
 - Check what your Harness loads.
 
 ## Why
+
+![With two entry points, a Harness's own entry file that imports AGENTS.md beside AGENTS.md itself, one Harness loaded AGENTS.md twice: about 6,000 tokens repeated in every session. With AGENTS.md as the only entry point, and at most a symlink to it under another name, it loads once.](/images/one-entry-point.svg)
 
 The entry point is where a Harness starts reading, not where every instruction lives: this Rule is about having one of them, not about putting everything in one file.
 

@@ -1,4 +1,4 @@
-.PHONY: dev build check preview clean
+.PHONY: dev build check preview diagrams clean
 
 node_modules: package.json pnpm-lock.yaml
 	pnpm install --frozen-lockfile
@@ -21,6 +21,10 @@ check: node_modules
 
 preview: build
 	pnpm preview
+
+# Redraws every picture in public/images/ from its script in diagrams/; commit the result.
+diagrams: node_modules
+	for script in diagrams/[!_]*.mjs; do node $$script || exit 1; done
 
 clean:
 	rm -rf dist .astro node_modules

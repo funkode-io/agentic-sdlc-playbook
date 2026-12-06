@@ -21,6 +21,7 @@
     "starlight-links-validator": "0.27.0"
   },
   "devDependencies": {
-    "playwright-core": "1.65.1"
+    "playwright-core": "1.65.1",
+    "roughjs": "4.6.6"
   }
 }
