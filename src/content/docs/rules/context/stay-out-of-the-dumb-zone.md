@@ -3,7 +3,7 @@ type: rule
 pillar: context
 title: Avoid the dumb zone
 applyWhen: When sessions run long or outputs drift.
-lastReviewed: 2026-12-06
+lastReviewed: 2026-12-07
 selfAssessment: Do you compact or start a fresh session before the agent's work degrades?
 ---
 
@@ -23,6 +23,8 @@ As the agent's context fills, its work degrades: keep each session small enough 
 The drop is subtle. The agent starts doing things you did not ask for, or forgets a rule it followed earlier in the session. Nothing fails, so most developers never notice the cause.
 
 A bigger window does not move the zone: on a model with a million tokens, a hundred thousand is a tenth of it. In practice the dumb zone starts around 100,000 tokens. Take the figure as a reference, not a limit: it moves with every model.
+
+What the Harness loads when a session opens counts against it too: [Install only what you need](/rules/tools/install-only-what-you-need/).
 
 ## Harness notes
 
