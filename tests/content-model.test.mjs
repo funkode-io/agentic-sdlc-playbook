@@ -368,6 +368,16 @@ describe('fixture pages that follow the content model', () => {
 		assert.doesNotMatch(context, /fixture-untried-rule/);
 	});
 
+	it('lists a pillar\'s Rules in one order: in the sidebar, in its table and in the Index', async () => {
+		const { html } = page(site.out, 'rules/tools');
+		const rulesIn = (part) => [...part.matchAll(new RegExp(`href="${base}(/rules/tools/[^/"]+/)"`, 'g'))].map(([, route]) => route);
+		const sidebar = rulesIn(html.match(/<nav class="sidebar[\s\S]*?<\/nav>/)[0]);
+		assert.ok(sidebar.length > 2, 'the fixture has Rules whose titles and file names sort differently');
+		assert.deepEqual(rulesIn(html.match(/<table[\s\S]*?<\/table>/)[0]), sidebar, 'the table follows the sidebar');
+		const index = indexEntries(await get(site.out, base, `${base}/llms.txt`)).map(({ address }) => routeOf(address, base));
+		assert.deepEqual(index.filter((route) => route.startsWith('/rules/tools/')), sidebar, 'the Index follows the sidebar');
+	});
+
 	it('lists the Concepts on the Basics overview, for humans and agents', async () => {
 		const [table] = page(site.out, 'basics').html.match(/<table[\s\S]*?<\/table>/);
 		assert.ok(table.includes(`<a href="${base}/basics/template-concept/">The idea in a few words</a>`));

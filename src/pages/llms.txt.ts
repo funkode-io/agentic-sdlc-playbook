@@ -4,7 +4,7 @@
 // the site to people, so the Index leaves them out; their plain text is published.
 // A generated page, such as the self-assessment, is a task line, not a group entry.
 import type { APIRoute } from 'astro';
-import { generatedPages, indexLine, pillarName, plainTextAddress, publishedPages, questions, type IndexTask } from '../plain-text';
+import { generatedPages, indexLine, inSidebarOrder, pillarName, plainTextAddress, publishedPages, questions, type IndexTask } from '../plain-text';
 
 type Page = Awaited<ReturnType<typeof publishedPages>>[number];
 
@@ -29,10 +29,7 @@ const tasks: IndexTask[] = [
 export const GET: APIRoute = async () => {
 	const pages = await publishedPages();
 	// Section intros and generated pages set no type, so no group lists them.
-	const content = pages
-		.filter((page) => page.data.type)
-		.sort((a, b) =>
-			(a.data.sidebar.order ?? Infinity) - (b.data.sidebar.order ?? Infinity) || a.id.localeCompare(b.id));
+	const content = pages.filter((page) => page.data.type).sort(inSidebarOrder);
 	const groups = groupOrder.filter((group) => content.some((page) => groupOf(page) === group));
 	const sections = groups
 		.map((group) => `## ${group}\n\n${content.filter((page) => groupOf(page) === group).map(indexLine).join('\n')}`);

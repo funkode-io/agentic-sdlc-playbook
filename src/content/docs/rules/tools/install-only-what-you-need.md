@@ -6,7 +6,7 @@ applyWhen: When a new session holds skills, plugins, tools or MCP servers the pr
 lastReviewed: 2026-12-07
 selfAssessment: Does a new session load only the skills, plugins, tools and MCP servers your work needs?
 related:
-  - rules/context/stay-out-of-the-dumb-zone
+  - rules/context/avoid-the-dumb-zone
 ---
 
 Keep only the skills, plugins, tools and MCP servers your work needs: what is installed takes context in every new session, before your first message.
@@ -22,7 +22,7 @@ Keep only the skills, plugins, tools and MCP servers your work needs: what is in
 
 ![Before, a new session held 40,000 tokens: about 15,000 we needed and 25,000 of skills and plugins we never used. After turning them off it holds about 15,000, which leaves 25,000 tokens more for the session before the dumb zone, around 100,000 tokens.](/images/install-only-what-you-need.svg)
 
-A session's context has two parts. What is there when it opens is loaded from files and from what is installed, not from your chat: it is the same whatever you type. The messages are the part that depends on you, and [Avoid the dumb zone](/rules/context/stay-out-of-the-dumb-zone/) is about them. This Rule is about the first part.
+A session's context has two parts. What is there when it opens is loaded from files and from what is installed, not from your chat: it is the same whatever you type. The messages are the part that depends on you, and [Avoid the dumb zone](/rules/context/avoid-the-dumb-zone/) is about them. This Rule is about the first part.
 
 A new session of ours held 40,000 tokens. Among much else it loaded skills for office documents, which our day-to-day work never opens. All of that context is spent just by opening a session. After turning off the skills and plugins we did not use, a new session holds about 15,000. With the dumb zone starting around 100,000 tokens, that is a great win.
 
