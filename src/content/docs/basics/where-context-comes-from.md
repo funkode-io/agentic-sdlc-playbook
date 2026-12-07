@@ -42,7 +42,7 @@ The numbers differ in every setup, and each Harness we use shows its own:
 
 ## Rules that build on this
 
-- [Avoid the dumb zone](/rules/context/stay-out-of-the-dumb-zone/): what happens as the context fills.
+- [Avoid the dumb zone](/rules/context/avoid-the-dumb-zone/): what happens as the context fills.
 - [Index your instructions](/rules/context/index-your-instructions/): keeps instruction files out until a task needs them.
 - [One entry point: AGENTS.md](/rules/tools/one-entry-point/): keeps the same instructions from loading twice.
 - [Install only what you need](/rules/tools/install-only-what-you-need/): keeps unused skills and tools out of a new session.

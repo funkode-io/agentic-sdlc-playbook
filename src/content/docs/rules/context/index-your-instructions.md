@@ -7,7 +7,7 @@ lastReviewed: 2026-12-04
 selfAssessment: Does the entry point index the instruction files, so a session loads only what its task needs?
 related:
   - rules/tools/one-entry-point
-  - rules/context/stay-out-of-the-dumb-zone
+  - rules/context/avoid-the-dumb-zone
 ---
 
 Keep the entry point small and let it index the rest: a table saying which instruction file to load for which task.

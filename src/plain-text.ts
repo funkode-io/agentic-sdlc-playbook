@@ -36,15 +36,18 @@ export const publishedPages = () =>
 
 const pillarOrder = ['context', 'workflows', 'tools'];
 
-/** Every published page of one content type, by pillar and then title; a pillar's Rules given `pillar`. */
+/** The sidebar's order inside a folder: `sidebar.order`, then the file's name. Every list of pages follows it. */
+export const inSidebarOrder = (a: Page, b: Page) =>
+	(a.data.sidebar.order ?? Infinity) - (b.data.sidebar.order ?? Infinity) || a.id.localeCompare(b.id);
+
+/** Every published page of one content type, by pillar and then as the sidebar lists them; a pillar's Rules given `pillar`. */
 export const content = async (type: string, pillar?: string) =>
 	(await publishedPages())
 		.filter((page) => page.data.type === type && (!pillar || page.data.pillar === pillar))
 		.sort((a, b) =>
-			pillarOrder.indexOf(a.data.pillar!) - pillarOrder.indexOf(b.data.pillar!) ||
-			a.data.title.localeCompare(b.data.title));
+			pillarOrder.indexOf(a.data.pillar!) - pillarOrder.indexOf(b.data.pillar!) || inSidebarOrder(a, b));
 
-/** Every published Rule, by pillar and then title. */
+/** Every published Rule, by pillar and then as the sidebar lists them. */
 export const rules = () => content('rule');
 
 /** Every published Rule that declares a self-assessment question, in the order of `rules()`. */

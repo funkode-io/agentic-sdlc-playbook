@@ -6,7 +6,7 @@ applyWhen: When setting up the project's instruction files.
 lastReviewed: 2026-12-04
 selfAssessment: Is AGENTS.md the project's only entry point for instructions, with at most symlinks to it?
 related:
-  - rules/context/stay-out-of-the-dumb-zone
+  - rules/context/avoid-the-dumb-zone
 ---
 
 Give the project's instructions one entry point, `AGENTS.md`: every Harness we use reads it, and a second entry point only costs context.
