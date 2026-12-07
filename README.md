@@ -2,6 +2,8 @@
 
 > Everything a developer needs to start working with coding agents, on any stack, and nothing more.
 
+Read it at the address under **About** on this repository's page: each repository the Playbook is published from shows its own site there.
+
 The Playbook is a small site of curated, opinionated advice for developers who want to work with coding agents, and for the agents working with them. It is built on three pillars:
 
 - **Context**: what the agent knows.
