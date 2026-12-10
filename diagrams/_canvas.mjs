@@ -54,18 +54,21 @@ export function diagram(name, { W, H, title, desc, seed = 7 }, draw) {
 				shape(gen.circle(x + eye * r, top + r * 0.9, r * 0.28, opts({ fill: ink, fillStyle: 'solid', roughness: 0.4 })));
 		},
 		/**
-		 * An agent session, drawn as its context: what is there when it opens, three thin bands, over the
-		 * session itself, where what it reads arrives. The agent stands on top; give `person` for one talking to it.
+		 * An agent session, drawn as its context, top to bottom: two thin bands for what the Harness loads,
+		 * a green box for what the session starts from, and the session itself. The agent stands on top; give
+		 * `person` for one talking to it. Returns the middle of the green box and the top of the session, as `y`.
 		 */
 		session(x, y, w, h, { person = false } = {}) {
-			const band = 12, feet = y - 8, agentX = x + w - 34;
-			[fills.blue, fills.violet, fills.green].forEach((fill, i) => this.rect(x, y + i * band, w, band, { fill }));
-			this.rect(x, y + 3 * band, w, h - 3 * band, { fill: fills.orange });
+			const band = 12, start = 46, feet = y - 8, agentX = x + w - 34;
+			[fills.blue, fills.violet].forEach((fill, i) => this.rect(x, y + i * band, w, band, { fill }));
+			this.rect(x, y + 2 * band, w, start, { fill: fills.green });
+			this.rect(x, y + 2 * band + start, w, h - 2 * band - start, { fill: fills.orange });
 			this.agent(agentX, feet, 52);
 			if (person) {
 				this.person(agentX - 56, feet, 52);
 				this.arrow(agentX - 40, feet - 40, agentX - 16, feet - 40, { head: 7, strokeWidth: 1.6 });
 			}
+			return { startsFrom: y + 2 * band + start / 2, session: y + 2 * band + start };
 		},
 		/** A file: a sheet with a folded corner. */
 		file(x, y, w, h, o = {}) {

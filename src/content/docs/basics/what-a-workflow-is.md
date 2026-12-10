@@ -15,9 +15,9 @@ It matters for three reasons:
 - Written output starts a new session.
 - It shows where a person decides.
 
-![A workflow of three steps in a row, each a new agent session drawn as its context. In the first, a person talks to the agent: the session holds what we want to build, and it writes a file. The second session loads that file into its context; the agent works alone and writes a file. The third loads that file; a person talks to the agent again, and it writes a file.](/images/what-a-workflow-is.svg)
+![A workflow of three steps in a row, each a new agent session drawn as its context: what it starts from at the top, the session below. In the first, a person talks to the agent; the session starts from what we want to build and ends by writing a file. That file goes to the top of the second session's context, where the agent works alone and writes a file. That file goes to the top of the third, where a person talks to the agent again and it writes a file.](/images/what-a-workflow-is.svg)
 
-Each step is a new agent session: a person working with the agent, or the agent alone. The first starts from what we want to build; each one after it loads into its [context](/basics/where-context-comes-from/) the file the step before wrote.
+Each step is a new agent session: a person working with the agent, or the agent alone. The first starts from what we want to build; each one after it starts by loading into its [context](/basics/where-context-comes-from/) the file the step before wrote.
 
 ## Why work with agents needs one
 
