@@ -41,8 +41,8 @@ export function diagram(name, { W, H, title, desc, seed = 7 }, draw) {
 		/** A person, `h` tall, standing on `y` and centred on `x`. */
 		person(x, y, h = 64, o = {}) {
 			const r = h * 0.21;
-			shape(shoulders(x, y, h, { fill: fills.orange, ...o }));
-			shape(gen.circle(x, y - h + r, 2 * r, opts({ fill: fills.orange, fillStyle: 'solid', ...o })));
+			shape(shoulders(x, y, h, { fill: fills.red, ...o }));
+			shape(gen.circle(x, y - h + r, 2 * r, opts({ fill: fills.red, fillStyle: 'solid', ...o })));
 		},
 		/** An agent, drawn like the person beside it but with a square head, two eyes and an antenna. */
 		agent(x, y, h = 64, o = {}) {
@@ -53,10 +53,19 @@ export function diagram(name, { W, H, title, desc, seed = 7 }, draw) {
 			for (const eye of [-0.42, 0.42])
 				shape(gen.circle(x + eye * r, top + r * 0.9, r * 0.28, opts({ fill: ink, fillStyle: 'solid', roughness: 0.4 })));
 		},
-		/** An agent session: a window, with a bar for its name. */
-		session(x, y, w, h, o = {}) {
-			shape(gen.rectangle(x, y, w, h, opts({ fill: fills.blue, fillStyle: 'solid', ...o })));
-			shape(gen.line(x, y + 34, x + w, y + 34, opts()));
+		/**
+		 * An agent session, drawn as its context: what is there when it opens, three thin bands, over the
+		 * session itself, where what it reads arrives. The agent stands on top; give `person` for one talking to it.
+		 */
+		session(x, y, w, h, { person = false } = {}) {
+			const band = 12, feet = y - 8, agentX = x + w - 34;
+			[fills.blue, fills.violet, fills.green].forEach((fill, i) => this.rect(x, y + i * band, w, band, { fill }));
+			this.rect(x, y + 3 * band, w, h - 3 * band, { fill: fills.orange });
+			this.agent(agentX, feet, 52);
+			if (person) {
+				this.person(agentX - 56, feet, 52);
+				this.arrow(agentX - 40, feet - 40, agentX - 16, feet - 40, { head: 7, strokeWidth: 1.6 });
+			}
 		},
 		/** A file: a sheet with a folded corner. */
 		file(x, y, w, h, o = {}) {
