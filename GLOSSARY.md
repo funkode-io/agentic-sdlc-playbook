@@ -60,6 +60,10 @@ _Avoid_: Failure, finding, weakness
 The stretch of a session, once its context has filled past a point, where the agent's work degrades: it does what nobody asked or forgets its rules.
 _Avoid_: Context limit, full context
 
+**Workflow**:
+The same steps, in the same order, for one kind of work; each step ends in something written that the next step starts from.
+_Avoid_: Pipeline, process
+
 **Untried**:
 The mark on advice we read or heard but have not yet applied ourselves; unmarked advice is first-hand.
 _Avoid_: Reported, unverified, experimental, evidence level
