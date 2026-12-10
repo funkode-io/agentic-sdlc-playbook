@@ -3,6 +3,8 @@ type: concept
 title: Where context comes from
 applyWhen: When you need to know what fills the agent's context.
 lastReviewed: 2026-12-07
+sidebar:
+  order: 1
 ---
 
 The agent's context is everything in the model's window: what is already there before the first message, and what the session adds.

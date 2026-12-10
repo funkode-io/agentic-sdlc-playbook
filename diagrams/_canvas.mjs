@@ -25,6 +25,7 @@ export function diagram(name, { W, H, title, desc, seed = 7 }, draw) {
 	const opts = (extra = {}) => ({ seed: seed++, stroke: ink, strokeWidth: 1.6, roughness: 1.1, bowing: 1, ...extra });
 	const shape = (drawable) => body.push(gen.toPaths(drawable).map((p) =>
 		`<path d="${p.d}" stroke="${p.stroke}" stroke-width="${p.strokeWidth}" fill="${p.fill ?? 'none'}"${drawable.options.strokeLineDash ? ` stroke-dasharray="${drawable.options.strokeLineDash.join(' ')}"` : ''} stroke-linecap="round" stroke-linejoin="round"/>`).join('\n'));
+	const shoulders = (x, y, h, o) => { const w = h * 0.36; return gen.path(`M ${x - w} ${y} C ${x - w} ${y - h * 0.72}, ${x + w} ${y - h * 0.72}, ${x + w} ${y} Z`, opts({ fillStyle: 'solid', ...o })); };
 	draw({
 		/** A box; give `fill` for a coloured one. */
 		rect: (x, y, w, h, o = {}) => shape(gen.rectangle(x, y, w, h, opts(o.fill ? { fillStyle: 'solid', ...o } : o))),
@@ -36,6 +37,32 @@ export function diagram(name, { W, H, title, desc, seed = 7 }, draw) {
 			shape(gen.line(x1, y1, x2, y2, opts(line)));
 			for (const d of [-0.5, 0.5])
 				shape(gen.line(x2, y2, x2 - head * Math.cos(a + d), y2 - head * Math.sin(a + d), opts(line)));
+		},
+		/** A person, `h` tall, standing on `y` and centred on `x`. */
+		person(x, y, h = 64, o = {}) {
+			const r = h * 0.21;
+			shape(shoulders(x, y, h, { fill: fills.orange, ...o }));
+			shape(gen.circle(x, y - h + r, 2 * r, opts({ fill: fills.orange, fillStyle: 'solid', ...o })));
+		},
+		/** An agent, drawn like the person beside it but with a square head, two eyes and an antenna. */
+		agent(x, y, h = 64, o = {}) {
+			const r = h * 0.21, top = y - h;
+			shape(shoulders(x, y, h, { fill: fills.violet, ...o }));
+			shape(gen.rectangle(x - r, top, 2 * r, 2 * r, opts({ fill: fills.violet, fillStyle: 'solid', ...o })));
+			shape(gen.line(x, top, x, top - r * 0.6, opts()));
+			for (const eye of [-0.42, 0.42])
+				shape(gen.circle(x + eye * r, top + r * 0.9, r * 0.28, opts({ fill: ink, fillStyle: 'solid', roughness: 0.4 })));
+		},
+		/** An agent session: a window, with a bar for its name. */
+		session(x, y, w, h, o = {}) {
+			shape(gen.rectangle(x, y, w, h, opts({ fill: fills.blue, fillStyle: 'solid', ...o })));
+			shape(gen.line(x, y + 34, x + w, y + 34, opts()));
+		},
+		/** A file: a sheet with a folded corner. */
+		file(x, y, w, h, o = {}) {
+			const f = Math.min(w, h) * 0.3;
+			shape(gen.polygon([[x, y], [x + w - f, y], [x + w, y + f], [x + w, y + h], [x, y + h]], opts({ fill: fills.green, fillStyle: 'solid', ...o })));
+			shape(gen.linearPath([[x + w - f, y], [x + w - f, y + f], [x + w, y + f]], opts()));
 		},
 		text: (x, y, s, { size = 19, anchor = 'start', fill = ink } = {}) =>
 			body.push(`<text x="${x}" y="${y}" font-size="${size}" text-anchor="${anchor}" fill="${fill}">${escape(s)}</text>`),
